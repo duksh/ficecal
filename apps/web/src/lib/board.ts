@@ -281,7 +281,7 @@ function assumptions(uc: BoardPack['useCase'], inv: BoardPack['investment'], p: 
       { label: 'Tasks per month', value: num(i.tasksPerMonth), evidence: 'user' },
       { label: 'Human cost per task', value: cur(i.humanCostPerTask, i.currency), evidence: 'user' },
       { label: 'AI success rate', value: pc(i.successRate), evidence: 'assumed' },
-      { label: 'Token prices', value: i.priceModel ? i.priceModel.replace('|', ' ') : `USD ${i.pricesUsd.inputPerM} in / ${i.pricesUsd.outputPerM} out per 1M`, evidence: i.priceModel ? 'practitioner' : 'assumed' },
+      { label: 'Token prices', value: i.priceModel ? i.priceModel.split('|').join(' ') : `USD ${i.pricesUsd.inputPerM} in / ${i.pricesUsd.outputPerM} out per 1M`, evidence: i.priceModel ? 'practitioner' : 'assumed' },
       { label: 'Tokens as share of total AI cost', value: `${pc(i.tokenShareOfTCA.value)} (${pc(i.tokenShareOfTCA.low)} to ${pc(i.tokenShareOfTCA.high)})`, evidence: 'practitioner' },
       { label: `Exchange rate, ${i.currency} per USD`, value: num(i.fxRate, 2), evidence: 'assumed' },
     );
