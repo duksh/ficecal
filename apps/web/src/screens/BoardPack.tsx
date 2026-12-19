@@ -189,6 +189,24 @@ function Sheet({ pack, audit, examples }: { pack: Pack; audit: { entries: AuditE
           ) : (
             <p className="hint">Load an Investment Case scenario to compare reported and bookable value.</p>
           )}
+          {pack.claims && (
+            <table className="data compact" aria-label="Value claims">
+              <caption>
+                Value claims: {pack.claims.currency} {Math.round(pack.claims.booked).toLocaleString('en-GB')} bookable of{' '}
+                {Math.round(pack.claims.reported).toLocaleString('en-GB')} reported a year
+                {pack.claims.realisation !== null && ` (${pc(pack.claims.realisation)})`}
+              </caption>
+              <tbody>
+                {pack.claims.claims.map((c, k) => (
+                  <tr key={k}>
+                    <th scope="row">{c.name}</th>
+                    <td>{Math.round(c.value).toLocaleString('en-GB')}</td>
+                    <td><span className={`status s-${c.status === 'Booked' ? 'good' : 'warn'}`}>{c.status}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
           {pack.useCase && (
             <p className="hint">
               Unit economics ({pack.useCase.inputs.useCaseName}): saves {pack.useCase.inputs.currency} {Math.round(pack.useCase.result.monthlySaving.value).toLocaleString('en-GB')} a month (range{' '}

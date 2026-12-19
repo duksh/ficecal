@@ -330,3 +330,4 @@ fieldset.controls .check input { margin-top: .3rem; }
 .bigt-ladder li.current { border-left-color: var(--accent); background: var(--bg); }
 .bigt-cls { display: inline-block; min-width: 5.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .bigt-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 1rem; }
+.claim-meta { display: block; font-weight: 400; font-size: .8rem; margin: .1rem 0 0; }

@@ -165,7 +165,29 @@ The rebound term is a constant-elasticity demand curve for the Jevons effect: 0 
 
 *Tests:* `bigT.test.ts` (9), `apps/web/test/useCase.test.ts` (Big-T: 4), `UseCaseCheck.test.tsx` (1).
 
-**Open item:** reported vs booked value classification (Tokenomics Foundation Value Classification; VEST alignment).
+### 4.7 Value claims — `value/valueClaim.ts`
+
+Source: Tokenomics Foundation, *Classifying and Measuring Realized Value from AI* (Release Candidate 3, 2026-12-09) and *VEST Schema* v0.3 (Value.ValueStatus Reported or Booked; attestor and date required to book). Both *provisional*.
+
+```
+OBSERVE  gross  = change per unit × volume                (unit, provenance, Quality Floor)
+NET      net    = gross − missed floor − cost created − harm from misses
+CONVERT  value  = net × conversion rate                   (hops, estimated hops)
+BOOK     destination ∈ {new revenue, revenue retained, spend removed, spend avoided, capital freed, none}
+```
+
+Ten outcome categories in three groups (Dollar, Labor, Intangible) follow the Foundation. A claim is **Booked** only if all of these hold, otherwise **Reported** with the reasons listed:
+
+1. a destination other than *none*;
+2. at most 2 estimated conversion hops (the Foundation names three estimation hops as the point to report rather than book, and sets no standard threshold);
+3. provenance is measured or sampled;
+4. a Quality Floor is stated;
+5. Finance attestation: attestor and a date (VEST);
+6. value > 0.
+
+Summary: reported = Σ positive claim values; booked = Σ Booked values; share bookable = booked ÷ reported. Claims for the same outcome are alternative views (VEST), so users are told not to enter one outcome twice. Claims are saved inside the Investment Case scenario (`valueClaims`, full currency units a year) and shown on the Board pack; older files without claims are unchanged. The three example claims are illustrative; the first is the Foundation's code-review example (45 → 10 minutes, 8 minutes triage, 200 PRs a week) over a year.
+
+*Tests:* `valueClaim.test.ts` (7), `board.test.ts` (claims: 2), `InvestmentCase.test.tsx` (1).
 
 ## 5. Workforce Transition Cost and Value — `wtcv/waRoi.ts`
 

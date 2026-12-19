@@ -9,3 +9,4 @@ export * from './scenario/scenario';
 export * from './core/uncertainty';
 export * from './research/evaluation';
 export * from './ai/bigT';
+export * from './value/valueClaim';
