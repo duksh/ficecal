@@ -5,6 +5,7 @@
  * It only reads saved, sealed scenario files (or the worked examples) and re-runs the same engine as the
  * other screens. No new formulas: every number is traceable to a screen, and every status to a stated rule.
  */
+import { summariseClaims, type ClaimsSummary } from '@ficecal/engine';
 import { canonicalJson, sealScenario, sha256Hex, verifyScenario, ENGINE_VERSION, SCENARIO_SCHEMA_VERSION, type EvidenceLevel, type ScenarioEnvelope } from '@ficecal/engine';
 import { EXAMPLE_INPUTS, evaluateUseCase, type UseCaseInputs, type UseCaseResult } from './useCase';
 import { TABLE2_INPUTS, evaluateInvestment, type InvestmentInputs, type InvestmentResult, type OptionResult } from './investment';
@@ -159,6 +160,8 @@ export interface BoardPack {
   layers: LayerStatus[];
   /** What a naive FinOps report would show vs what can be booked after workforce costs, rework and realisation. */
   value: { reported: number; booked: number; currency: string; unit: string; realisation: number; years: number } | null;
+  /** Value claims from the Investment Case (Tokenomics Foundation method), full currency units a year. */
+  claims: (ClaimsSummary & { currency: string }) | null;
   assumptions: AssumptionRow[];
   answer: string;
 }
@@ -198,7 +201,15 @@ export function buildPack(all: LoadedScenario[], policy: BoardPolicy): BoardPack
         years: investment.inputs.years,
       }
     : null;
-  return { useCase, investment, layers, value, assumptions: assumptions(useCase, investment, policy), answer: answer(layers, value, investment) };
+  let claims: BoardPack['claims'] = null;
+  if (investment?.inputs.valueClaims?.length) {
+    try {
+      claims = { ...summariseClaims(investment.inputs.valueClaims), currency: investment.inputs.currency };
+    } catch {
+      claims = null; // a damaged claim never blocks the rest of the pack
+    }
+  }
+  return { useCase, investment, layers, value, claims, assumptions: assumptions(useCase, investment, policy), answer: answer(layers, value, investment) };
 }
 
 function layerStatuses(uc: BoardPack['useCase'], inv: BoardPack['investment'], p: BoardPolicy): LayerStatus[] {

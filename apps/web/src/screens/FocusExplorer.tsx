@@ -309,6 +309,7 @@ function Report({ name, report }: { name: string; report: FocusReport }) {
             <div><dt>Token spend</dt><dd>{m(report.tokens.effectiveCost)}</dd></div>
             <div><dt>Cost per 1M tokens</dt><dd>{report.tokens.costPerMillionTokens === null ? 'n/a' : m(report.tokens.costPerMillionTokens)}</dd></div>
             <div><dt>Prompt-cache hit rate</dt><dd>{report.tokens.cacheHitRate === null ? 'n/a' : pct(report.tokens.cacheHitRate)}</dd></div>
+            <div><dt>Cache cost efficiency</dt><dd>{report.tokens.cacheCostEfficiency === null ? 'n/a' : pct(report.tokens.cacheCostEfficiency)}</dd></div>
           </dl>
           <table className="data">
             <caption>By model</caption>
@@ -324,7 +325,7 @@ function Report({ name, report }: { name: string; report: FocusReport }) {
           </table>
           <p className="note">
             Token rows are Usage rows in the “AI and Machine Learning” service category whose consumed unit is tokens; model and token type come from
-            SkuPriceDetails (ModelId, TokenDirection, TokenCacheAction). Cache hit rate = cached input tokens read ÷ all input tokens.
+            SkuPriceDetails (ModelId, TokenDirection, TokenCacheAction). Cache hit rate = cached input tokens read ÷ all input tokens. Cache cost efficiency = 1 − what the input tokens cost ÷ what they would have cost at each model's own uncached input price (0% = break-even, below 0% = cache writes cost more than reads save; Tokenomics Foundation Prompt Cache Explainer, provisional). It needs Uncached input rows to know each model's normal price.
             Use these figures in the <a href="#/use-case">AI Use-Case Check</a> instead of guesses.
           </p>
         </section>

@@ -85,7 +85,13 @@ cost/call = (in_uncached·p_in + cache_read·p_read + cache_write·p_write
              + output·p_out + reasoning·p_reason) / 1e6
 cost/task = callsPerTask × Σ_routes share_r × cost/call_r        (Σ share_r = 1)
 cache hit rate = cache_read / (in_uncached + cache_read + cache_write)
+prompt cost            = (in_uncached·p_in + cache_read·p_read + cache_write·p_write) / 1e6
+uncached-equivalent    = (in_uncached + cache_read + cache_write) · p_in / 1e6
+cache cost efficiency  = 1 − prompt cost / uncached-equivalent          (null if no input)
 ```
+
+- **Cache cost efficiency** comes from the Tokenomics Foundation *AI Tokenomics Prompt Cache Explainer* (Release Candidate 1, 2026, *provisional*). 0 is break-even. A negative value means cache writes (billed at a premium, e.g. 1.25× input for a 5-minute cache on Anthropic) cost more than the cheap reads save. A high hit rate alone cannot reveal this.
+- In the Use-Case Check, a missing cache-write price means writes are billed at the normal input price (providers with implicit caching charge no write premium). When efficiency is below 0 the check suggests a "cache loses money" action, costed by moving the writes back to normal input.
 
 - Token types follow FOCUS 1.5 `SkuPriceDetails.TokenDirection` (Input, Output) and `TokenCacheAction` (Read, Write, Uncached, Other).
 - Reasoning tokens default to the output price but are tracked separately, because users never see them.
@@ -127,16 +133,61 @@ These metrics filter to rows where:
 |---|---|
 | Effective cost per 1M tokens | `SUM(EffectiveCost) × 1e6 / SUM(ConsumedQuantity)` |
 | Cache hit rate | Read ÷ all Input tokens |
+| Cache cost efficiency | 1 − Σ input `EffectiveCost` ÷ Σ (input tokens × that model's Uncached input unit cost); models with no Uncached input rows are skipped |
 | Input-to-output ratio | Input ÷ Output tokens, by `ModelId` |
 
 **Price catalogue (M6).** `packages/data/model-prices.json` holds list prices per 1M tokens, copied by hand from each provider's official pricing page, each with `asOf` and `source`. It holds list prices only: no batch, priority or negotiated discounts. On 2026-12-19 it covers Anthropic (Claude API, direct) and Google Cloud (Vertex AI, Gemini, global endpoint, standard tier). OpenAI pricing could not be retrieved from the build environment and is listed under `notIncluded`. In the Use-Case Check the user can fill prices from the catalogue. The evidence label then becomes *practitioner*, and any entry older than 60 days shows a warning. A comparison table gives the token cost per task on every catalogue model with the user's token mix. It warns that tokenizers differ: Anthropic notes that Claude 4.7 and later produce about 30% more tokens for the same text. For that reason FiceCal compares cost per task, not price per token.
 
-*Tests:* `tokenCost.test.ts` (7), `focusTokens.test.ts` (4), `apps/web/test/prices.test.ts` (3).
+*Tests:* `tokenCost.test.ts` (10), `focusTokens.test.ts` (6), `apps/web/test/useCase.test.ts` (cache cost efficiency: 3), `apps/web/test/prices.test.ts` (3).
 
-**Open items (Phase 1):**
+### 4.6 Big-T class and demand forecast — `ai/bigT.ts`
 
-- Big-T demand forecasting: usage growth × agentic and reasoning multipliers × (1 − cache hit) × Jevons rebound.
-- Reported vs booked value classification (VEST alignment).
+Source: Neff, D. (2026), *Big-T Notation: A Framework for Token Efficiency*, Tokenomics Foundation (*provisional*; the paper says Big-T "is not a formal mathematical system"). n = tasks, k = model calls per task per agent, a = agent depth.
+
+| Class | FiceCal rule | Foundation's fix |
+|---|---|---|
+| T(1), T(log n) | not inferred; shown as design targets | cache and precompute; filter retrieval |
+| T(n) | a = 1 and k ≤ 1 | right-size the model |
+| T(n·k) | a = 1 and k > 1 | compose tool pipelines; instrument hidden k |
+| T(n·k·a) | a > 1 with a hard stop | bound depth; circuit breakers and budgets |
+| T(∞) | a > 1 and no hard stop | hard termination conditions, always |
+
+Total calls per task = k × a (the Use-Case Check's `callsPerTask` is k; `agentDepth` defaults to 1, so older scenarios are unchanged).
+
+```
+price factor_m  = (1 + price change)^(m−1)
+tasks_m         = tasks_1 · (1 + growth)^(m−1) · price factor_m^(−rebound)
+token spend_m   = tasks_m · token cost per task · price factor_m
+total AI cost_m = token spend_m + tasks_m · non-token cost per task   (non-token cost held fixed)
+```
+
+The rebound term is a constant-elasticity demand curve for the Jevons effect: 0 = none, 1 = token spend flat as prices fall, > 1 = spend rises. Defaults: growth 5 %/month, price change 0, rebound 0, 12 months (all *assumed*). With sub-agents and no hard stop the check puts "add a hard stop" first in *What to do next*.
+
+*Tests:* `bigT.test.ts` (9), `apps/web/test/useCase.test.ts` (Big-T: 4), `UseCaseCheck.test.tsx` (1).
+
+### 4.7 Value claims — `value/valueClaim.ts`
+
+Source: Tokenomics Foundation, *Classifying and Measuring Realized Value from AI* (Release Candidate 3, 2026-12-09) and *VEST Schema* v0.3 (Value.ValueStatus Reported or Booked; attestor and date required to book). Both *provisional*.
+
+```
+OBSERVE  gross  = change per unit × volume                (unit, provenance, Quality Floor)
+NET      net    = gross − missed floor − cost created − harm from misses
+CONVERT  value  = net × conversion rate                   (hops, estimated hops)
+BOOK     destination ∈ {new revenue, revenue retained, spend removed, spend avoided, capital freed, none}
+```
+
+Ten outcome categories in three groups (Dollar, Labor, Intangible) follow the Foundation. A claim is **Booked** only if all of these hold, otherwise **Reported** with the reasons listed:
+
+1. a destination other than *none*;
+2. at most 2 estimated conversion hops (the Foundation names three estimation hops as the point to report rather than book, and sets no standard threshold);
+3. provenance is measured or sampled;
+4. a Quality Floor is stated;
+5. Finance attestation: attestor and a date (VEST);
+6. value > 0.
+
+Summary: reported = Σ positive claim values; booked = Σ Booked values; share bookable = booked ÷ reported. Claims for the same outcome are alternative views (VEST), so users are told not to enter one outcome twice. Claims are saved inside the Investment Case scenario (`valueClaims`, full currency units a year) and shown on the Board pack; older files without claims are unchanged. The three example claims are illustrative; the first is the Foundation's code-review example (45 → 10 minutes, 8 minutes triage, 200 PRs a week) over a year.
+
+*Tests:* `valueClaim.test.ts` (7), `board.test.ts` (claims: 2), `InvestmentCase.test.tsx` (1).
 
 ## 5. Workforce Transition Cost and Value — `wtcv/waRoi.ts`
 

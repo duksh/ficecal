@@ -321,3 +321,13 @@ fieldset.controls .check input { margin-top: .3rem; }
 .or-grid .check > span { overflow-wrap: anywhere; min-width: 0; }
 .official td { overflow-wrap: anywhere; }
 .or-grid .check input { flex-shrink: 0; }
+
+/* Big-T panel */
+.bigt-class { font-variant-numeric: tabular-nums; }
+.bigt-class.warn { color: var(--warn, #9a3412); }
+.bigt-ladder { list-style: none; padding: 0; margin: .75rem 0; }
+.bigt-ladder li { padding: .35rem .6rem; border-left: 4px solid var(--line); margin-bottom: .25rem; font-size: .9rem; }
+.bigt-ladder li.current { border-left-color: var(--accent); background: var(--bg); }
+.bigt-cls { display: inline-block; min-width: 5.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bigt-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 1rem; }
+.claim-meta { display: block; font-weight: 400; font-size: .8rem; margin: .1rem 0 0; }

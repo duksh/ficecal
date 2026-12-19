@@ -10,6 +10,11 @@ import {
   costPerOutcome,
   blendedCostWithHumanFallback,
   cacheHitRate,
+  cacheCostEfficiency,
+  classifyBigT,
+  forecastDemand,
+  type BigTClass,
+  type DemandMonth,
   type TokenMix,
   type TokenPrices,
 } from '@ficecal/engine';
@@ -22,10 +27,22 @@ export interface UseCaseInputs {
   humanCostPerTask: number;
   /** Share of tasks the AI completes correctly without human rework (0..1). */
   successRate: number;
+  /** Model calls per task at each agent level (Big-T k). */
   callsPerTask: number;
-  tokensPerCall: Required<Pick<TokenMix, 'inputUncached' | 'cacheRead' | 'output' | 'reasoning'>>;
-  /** Provider prices per 1M tokens, in USD. */
-  pricesUsd: Pick<TokenPrices, 'inputPerM' | 'cacheReadPerM' | 'outputPerM'>;
+  /** Agent depth (Big-T a), default 1 = no sub-agents. Total calls = callsPerTask × agentDepth. */
+  agentDepth?: number;
+  /** A hard stop exists (max steps, spend cap or timeout). Default true. */
+  hasHardLimit?: boolean;
+  /** Demand path for the Big-T forecast. */
+  demand?: DemandSettings;
+  /** cacheWrite is optional (older scenario files have none). */
+  tokensPerCall: Required<Pick<TokenMix, 'inputUncached' | 'cacheRead' | 'output' | 'reasoning'>> & Pick<TokenMix, 'cacheWrite'>;
+  /**
+   * Provider prices per 1M tokens, in USD. With no cacheWritePerM, cache
+   * writes are billed at the normal input price (providers with implicit
+   * caching charge no write premium).
+   */
+  pricesUsd: Pick<TokenPrices, 'inputPerM' | 'cacheReadPerM' | 'outputPerM' | 'cacheWritePerM'>;
   /** Token share of total cost of AI, with plausible range. */
   tokenShareOfTCA: { value: number; low: number; high: number };
   /** Local currency per 1 USD. */
@@ -38,6 +55,18 @@ export interface UseCaseInputs {
   /** Optional carbon inputs (AAPGF Layer 4). */
   carbon?: CarbonInputs;
 }
+
+export interface DemandSettings {
+  growthPerMonth: number;
+  priceChangePerMonth: number;
+  reboundElasticity: number;
+  months: number;
+}
+
+export const DEFAULT_DEMAND: DemandSettings = { growthPerMonth: 0.05, priceChangePerMonth: 0, reboundElasticity: 0, months: 12 };
+
+/** Total model calls per task = calls per agent × agent depth. */
+export const totalCalls = (i: UseCaseInputs) => i.callsPerTask * (i.agentDepth ?? 1);
 
 export interface Range {
   value: number;
@@ -54,6 +83,13 @@ export interface UseCaseResult {
   monthlySaving: Range;
   paybackMonths: { value: number | null; low: number | null; high: number | null };
   cacheHitRate: number;
+  /** 1 − actual prompt cost ÷ uncached-equivalent cost; null with no input tokens. */
+  cacheCostEfficiency: number | null;
+  /** Big-T class (Tokenomics Foundation, provisional). */
+  bigT: BigTClass;
+  totalCalls: number;
+  /** Monthly demand path at the central token share (local currency). */
+  demand: DemandMonth[];
   verdict: 'saves' | 'costs-more' | 'marginal';
   actions: Action[];
 }
@@ -66,8 +102,13 @@ export interface Action {
   deltaPerTask?: number;
 }
 
-function tokenCostLocal(i: UseCaseInputs, mix = i.tokensPerCall, calls = i.callsPerTask): number {
-  const usd = tokenCostPerTask({ callsPerTask: calls, routes: [{ share: 1, tokensPerCall: mix, prices: i.pricesUsd }] });
+/** Prices with the cache-write price filled in (normal input price when none is given). */
+export function pricesWithWrite(p: UseCaseInputs['pricesUsd']): TokenPrices {
+  return { ...p, cacheWritePerM: p.cacheWritePerM ?? p.inputPerM };
+}
+
+function tokenCostLocal(i: UseCaseInputs, mix: TokenMix = i.tokensPerCall, calls = totalCalls(i)): number {
+  const usd = tokenCostPerTask({ callsPerTask: calls, routes: [{ share: 1, tokensPerCall: mix, prices: pricesWithWrite(i.pricesUsd) }] });
   return usd * i.fxRate;
 }
 
@@ -118,6 +159,15 @@ export function evaluateUseCase(i: UseCaseInputs): UseCaseResult {
       high: payback(i.setupCost, saving.low),
     },
     cacheHitRate: cacheHitRate(i.tokensPerCall),
+    cacheCostEfficiency: cacheCostEfficiency(i.tokensPerCall, pricesWithWrite(i.pricesUsd)),
+    bigT: classifyBigT({ callsPerRequest: i.callsPerTask, agentDepth: i.agentDepth ?? 1, hasHardLimit: i.hasHardLimit ?? true }),
+    totalCalls: totalCalls(i),
+    demand: forecastDemand({
+      ...(i.demand ?? DEFAULT_DEMAND),
+      tasksMonth1: i.tasksPerMonth,
+      tokenCostPerTask: tokens,
+      otherCostPerTask: tca.value - tokens,
+    }),
     verdict,
     actions: suggestActions(i, tokens, blended.value),
   };
@@ -136,15 +186,31 @@ function suggestActions(i: UseCaseInputs, tokens: number, blended: number): Acti
       i.humanCostPerTask,
     );
 
-  // 1. Raise cache hit rate to 80% (if below): move uncached input to cached.
-  const input = t.inputUncached + t.cacheRead;
+  // 1. Raise cache hit rate to 80% (if below): move uncached input to cached
+  //    reads. Cache writes stay as they are, so this is only offered when the
+  //    uncached input is large enough to reach 80%.
+  const write = t.cacheWrite ?? 0;
+  const input = t.inputUncached + t.cacheRead + write;
   const hit = input > 0 ? t.cacheRead / input : 0;
-  if (input > 0 && hit < 0.8) {
-    const mix = { ...t, cacheRead: input * 0.8, inputUncached: input * 0.2 };
+  if (input > 0 && hit < 0.8 && input * 0.2 - write >= 0) {
+    const mix = { ...t, cacheRead: input * 0.8, inputUncached: input * 0.2 - write };
     actions.push({
       id: 'cache',
       title: `Raise prompt-cache hit rate from ${Math.round(hit * 100)}% to 80%`,
       why: 'Cached input tokens are billed at a fraction of the normal input price. Keep stable instructions and reference text at the start of the prompt so they can be cached.',
+      deltaPerTask: blendedWithTokens(tokenCostLocal(i, mix)) - blended,
+    });
+  }
+
+  // 1b. Cache writes cost more than the reads save (efficiency below 0):
+  //     stop caching that content, i.e. bill those writes as normal input.
+  const eff = cacheCostEfficiency(t, pricesWithWrite(i.pricesUsd));
+  if (write > 0 && eff !== null && eff < 0) {
+    const mix = { ...t, cacheWrite: 0, inputUncached: t.inputUncached + write };
+    actions.push({
+      id: 'cache-write',
+      title: `Your prompt cache loses money (cache cost efficiency ${Math.round(eff * 100)}%)`,
+      why: 'Writing to the cache costs more than normal input, and too little is read back before it expires. Cache only content that is reused within the cache lifetime, or choose a longer lifetime if your provider offers one.',
       deltaPerTask: blendedWithTokens(tokenCostLocal(i, mix)) - blended,
     });
   }
@@ -171,6 +237,16 @@ function suggestActions(i: UseCaseInputs, tokens: number, blended: number): Acti
     });
   }
 
+  // 3b. Big-T: agents calling agents with no hard stop can run up any bill.
+  if ((i.agentDepth ?? 1) > 1 && !(i.hasHardLimit ?? true)) {
+    actions.push({
+      id: 'hard-limit',
+      title: 'Add a hard stop before go-live: max steps and max spend per task',
+      why: 'With sub-agents and no hard stop this workload is T(∞) in Big-T terms: one stuck request can loop and run up any bill. Cap agent depth, steps and spend per task (Tokenomics Foundation, Big-T Notation, provisional).',
+      deltaPerTask: -Infinity,
+    });
+  }
+
   // 4. Governance: keep a human in the loop where errors are costly (AAPGF Layer 1).
   actions.push({
     id: 'hitl',
@@ -178,9 +254,11 @@ function suggestActions(i: UseCaseInputs, tokens: number, blended: number): Acti
     why: "Tasks outside the model's capability frontier fail more often (frontier-error cost). Define which cases always go to a person before scaling up.",
   });
 
+  // Risk actions (deltaPerTask −∞) sort first; their delta is not a saving, so drop it.
   return actions
     .sort((a, b) => (a.deltaPerTask ?? 0) - (b.deltaPerTask ?? 0))
-    .slice(0, 3);
+    .slice(0, 3)
+    .map((a) => (a.deltaPerTask === -Infinity ? { ...a, deltaPerTask: undefined } : a));
 }
 
 function validate(i: UseCaseInputs) {
@@ -189,6 +267,9 @@ function validate(i: UseCaseInputs) {
   if (!(i.humanCostPerTask >= 0)) problems.push('human cost per task');
   if (!(i.successRate > 0 && i.successRate <= 1)) problems.push('success rate (must be between 1% and 100%)');
   if (!(i.callsPerTask >= 0)) problems.push('model calls per task');
+  if (!((i.agentDepth ?? 1) >= 1)) problems.push('agent depth (at least 1)');
+  const d = i.demand ?? DEFAULT_DEMAND;
+  if (!(d.months >= 1 && d.months <= 120 && d.growthPerMonth > -1 && d.priceChangePerMonth > -1 && d.reboundElasticity >= 0)) problems.push('growth forecast');
   if (!(i.fxRate > 0)) problems.push('exchange rate');
   const s = i.tokenShareOfTCA;
   if (!(s.low > 0 && s.low <= s.value && s.value <= s.high && s.high <= 1)) problems.push('token share of total AI cost');
@@ -211,8 +292,11 @@ export const EXAMPLE_INPUTS: UseCaseInputs = {
   humanCostPerTask: 95,
   successRate: 0.85,
   callsPerTask: 6,
+  agentDepth: 1,
+  hasHardLimit: true,
+  demand: DEFAULT_DEMAND,
   tokensPerCall: { inputUncached: 1200, cacheRead: 1800, output: 400, reasoning: 800 },
-  pricesUsd: { inputPerM: 3, cacheReadPerM: 0.3, outputPerM: 15 },
+  pricesUsd: { inputPerM: 3, cacheReadPerM: 0.3, cacheWritePerM: 3.75, outputPerM: 15 },
   tokenShareOfTCA: { value: 0.2, low: 0.1, high: 0.25 },
   fxRate: 46,
   currency: 'MUR',

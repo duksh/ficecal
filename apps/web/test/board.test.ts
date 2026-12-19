@@ -85,3 +85,20 @@ describe('board pack: files and audit chain', () => {
   });
 });
 
+
+describe('board pack: value claims', () => {
+  it('example investment carries three claims; one is bookable', async () => {
+    const pack = buildPack(await exampleScenarios(), { ...DEFAULT_POLICY, controls: allControls });
+    expect(pack.claims).not.toBeNull();
+    expect(pack.claims!.claims.map((c) => c.status)).toEqual(['Reported', 'Booked', 'Reported']);
+    // 35×10,400 − 83,200 = 280,800 min × 500/60 = 2,340,000; contract 2,600,000; incidents 1,500,000
+    expect(pack.claims!.reported).toBeCloseTo(2_340_000 + 2_600_000 + 1_500_000, 4);
+    expect(pack.claims!.booked).toBeCloseTo(2_600_000, 4);
+  });
+  it('older investment files without claims still build, with no claims section', async () => {
+    const { valueClaims: _v, ...old } = TABLE2_INPUTS;
+    const pack = buildPack([await file('investment-case', { ...old, realisation: 1 }, '2026-12-01T00:00:00.000Z')], DEFAULT_POLICY);
+    expect(pack.claims).toBeNull();
+    expect(pack.value).not.toBeNull();
+  });
+});

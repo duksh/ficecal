@@ -54,4 +54,18 @@ describe('<UseCaseCheck />', () => {
     await userEvent.clear(screen.getByLabelText(/^Input(?! tokens)/));
     expect((screen.getByLabelText(/Fill prices from the catalogue/) as HTMLSelectElement).value).toBe('');
   });
+
+  it('shows the Big-T class and warns about T(∞) when sub-agents have no hard stop', async () => {
+    render(<UseCaseCheck />);
+    expect(screen.getByRole('heading', { name: /How will the AI bill grow/ })).toBeTruthy();
+    const ladder = screen.getByRole('list', { name: /Big-T ladder/ });
+    expect(ladder.querySelector('[aria-current="true"]')?.textContent).toMatch(/T\(n·k\)/);
+    const depth = screen.getByLabelText(/Agent depth/);
+    await userEvent.clear(depth);
+    await userEvent.type(depth, '2');
+    await userEvent.click(screen.getByLabelText(/There is a hard stop/));
+    const after = screen.getByRole('list', { name: /Big-T ladder/ });
+    expect(after.querySelector('[aria-current="true"]')?.textContent).toMatch(/T\(∞\)/);
+    expect(screen.getByText(/One stuck task can loop without limit/)).toBeTruthy();
+  });
 });
