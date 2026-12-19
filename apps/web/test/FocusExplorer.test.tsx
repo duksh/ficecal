@@ -11,6 +11,8 @@ afterEach(cleanup);
 const SAMPLE = readFileSync(resolve(__dirname, '../public/samples/focus-1.5-sample.csv'), 'utf8');
 const CC_SAMPLE = readFileSync(resolve(__dirname, '../public/samples/focus-1.5-contract-commitment-sample.csv'), 'utf8');
 const SP_SAMPLE = readFileSync(resolve(__dirname, '../public/samples/focus-1.5-sku-price-sample.csv'), 'utf8');
+const INV_SAMPLE = readFileSync(resolve(__dirname, '../public/samples/focus-1.5-invoice-detail-sample.csv'), 'utf8');
+const BP_SAMPLE = readFileSync(resolve(__dirname, '../public/samples/focus-1.5-billing-period-sample.csv'), 'utf8');
 const csvFile = (text: string, name = 'bill.csv') => new File([text], name, { type: 'text/csv' });
 
 describe('<FocusExplorer />', () => {
@@ -115,5 +117,28 @@ describe('<FocusExplorer />', () => {
     expect(screen.getByText(headline(/2 charged prices differ from the price list, a difference of \+USD 16\.56/))).toBeTruthy();
     expect(screen.getByText(/Not in the price list: k8s-mgmt-std/)).toBeTruthy();
     expect((screen.getByLabelText('Prices as of') as HTMLInputElement).value).toBe('2025-12-01');
+  });
+
+  it('reads an Invoice Detail file on its own and asks for the usage file', async () => {
+    render(<FocusExplorer />);
+    await userEvent.upload(screen.getByLabelText('Choose CSV or Parquet files'), csvFile(INV_SAMPLE, 'invoices.csv'));
+    expect(await screen.findByRole('heading', { name: 'Invoices' })).toBeTruthy();
+    expect(screen.getByRole('rowheader', { name: /INV-AW-2025-10/ })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Does each invoice agree with your usage data?' })).toBeNull();
+    expect(screen.getByRole('heading', { name: /Official FOCUS 1\.5 rules for Invoice Detail/ })).toBeTruthy();
+  });
+
+  it('reconciles invoices with usage and shows which billing periods are final', async () => {
+    render(<FocusExplorer />);
+    await userEvent.upload(screen.getByLabelText('Choose CSV or Parquet files'), [
+      csvFile(SAMPLE, 'usage.csv'), csvFile(INV_SAMPLE, 'invoices.csv'), csvFile(BP_SAMPLE, 'periods.csv'),
+    ]);
+    expect(await screen.findByRole('heading', { name: 'Does each invoice agree with your usage data?' })).toBeTruthy();
+    expect(screen.getByText(/Not invoiced yet/)).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Billing periods' })).toBeTruthy();
+    const headline = (re: RegExp) => (_: string, el: Element | null) => !!el?.classList.contains('headline') && re.test(el.textContent ?? '');
+    expect(screen.getByText(headline(/% of the .* billed in usage\.csv is final/))).toBeTruthy();
+    expect(screen.getByText('Invoice Detail:', { exact: false })).toBeTruthy();
+    expect(screen.getByText('Billing Period:', { exact: false })).toBeTruthy();
   });
 });

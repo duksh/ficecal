@@ -5,7 +5,7 @@
  * runs where the file is read (a Web Worker in the app).
  */
 
-export type ModelDatasetId = 'CostAndUsage' | 'ContractCommitment';
+export type ModelDatasetId = 'CostAndUsage' | 'ContractCommitment' | 'InvoiceDetail' | 'BillingPeriod';
 export type RuleKeyword = 'MUST' | 'MUST NOT' | 'SHOULD' | 'SHOULD NOT' | 'MAY' | 'RECOMMENDED';
 
 /**

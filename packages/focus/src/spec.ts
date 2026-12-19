@@ -1,11 +1,14 @@
 /**
- * FOCUS 1.5 column catalogues: Cost and Usage, Contract Commitment, SKU Price.
+ * FOCUS 1.5 column catalogues: Cost and Usage, Contract Commitment, SKU Price,
+ * Invoice Detail, Billing Period.
  * Generated from the official specification by scripts/gen-focus-dataset.mjs
  * (see each JSON for source, commit and CC-BY-4.0 attribution). Do not edit by hand.
  */
 import spec from './spec/cost-and-usage-1.5.json';
 import ccSpec from './spec/contract-commitment-1.5.json';
 import skuSpec from './spec/sku-price-1.5.json';
+import invSpec from './spec/invoice-detail-1.5.json';
+import bpSpec from './spec/billing-period-1.5.json';
 
 export type FeatureLevel = 'Mandatory' | 'Recommended' | 'Conditional';
 export type FocusDataType = 'String' | 'Decimal' | 'JSON' | 'Date/Time';
@@ -31,7 +34,7 @@ export const COLUMN_BY_ID: ReadonlyMap<string, FocusColumn> = new Map(
   COST_AND_USAGE_COLUMNS.map((c) => [c.id, c]),
 );
 
-export type DatasetId = 'cost-and-usage' | 'contract-commitment' | 'sku-price';
+export type DatasetId = 'cost-and-usage' | 'contract-commitment' | 'sku-price' | 'invoice-detail' | 'billing-period';
 
 export interface FocusDataset {
   id: DatasetId;
@@ -49,17 +52,24 @@ export const DATASETS: Record<DatasetId, FocusDataset> = {
   'cost-and-usage': dataset('cost-and-usage', 'Cost and Usage', spec.source, COST_AND_USAGE_COLUMNS),
   'contract-commitment': dataset('contract-commitment', 'Contract Commitment', ccSpec.source, ccSpec.columns as FocusColumn[]),
   'sku-price': dataset('sku-price', 'SKU Price', skuSpec.source, skuSpec.columns as FocusColumn[]),
+  'invoice-detail': dataset('invoice-detail', 'Invoice Detail', invSpec.source, invSpec.columns as FocusColumn[]),
+  'billing-period': dataset('billing-period', 'Billing Period', bpSpec.source, bpSpec.columns as FocusColumn[]),
 };
 
 /**
  * Which FOCUS dataset does a header row belong to? Each dataset has columns
  * no other dataset has (ContractCommitmentId, SkuPriceId + UnitPrice,
- * BilledCost); otherwise the dataset with the most Mandatory columns wins.
+ * InvoiceIssueStatus, BillingPeriodStatus, EffectiveCost); otherwise the
+ * dataset with the most Mandatory columns wins. Invoice Detail shares
+ * BilledCost with Cost and Usage, so it is told apart by InvoiceIssueStatus
+ * and the absence of EffectiveCost.
  */
 export function detectDataset(header: string[]): DatasetId {
   const names = new Set(header.map((h) => h.trim()));
   if (names.has('ContractCommitmentId') && !names.has('BilledCost')) return 'contract-commitment';
   if (names.has('UnitPrice') && names.has('SkuPriceId') && !names.has('BilledCost')) return 'sku-price';
+  if (names.has('BillingPeriodStatus') && !names.has('BilledCost')) return 'billing-period';
+  if ((names.has('InvoiceIssueStatus') || names.has('PaymentTerms')) && !names.has('EffectiveCost')) return 'invoice-detail';
   if (names.has('BilledCost') || names.has('EffectiveCost')) return 'cost-and-usage';
   let best: DatasetId = 'cost-and-usage';
   let bestScore = -1;

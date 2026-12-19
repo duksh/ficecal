@@ -1,0 +1,3 @@
+BillingPeriodCreated,BillingPeriodEnd,BillingPeriodLastUpdated,BillingPeriodStart,BillingPeriodStatus,InvoiceIssuerName
+2025-10-01T00:00:00Z,2025-11-01T00:00:00Z,2025-11-03T00:00:00Z,2025-10-01T00:00:00Z,Closed,Aura Web
+2025-11-01T00:00:00Z,2025-12-01T00:00:00Z,2025-12-01T06:00:00Z,2025-11-01T00:00:00Z,Open,Aura Web

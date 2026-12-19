@@ -35,8 +35,8 @@ const rule = (rep: ConformanceReport, id: string) => {
 };
 
 describe('official FOCUS 1.5 requirements model', () => {
-  it('carries the active Cost and Usage and Contract Commitment rules from the spec repo', () => {
-    expect(REQUIREMENTS_MODEL_RULE_COUNT).toBe(1010);
+  it('carries the active rules of all four modelled datasets from the spec repo', () => {
+    expect(REQUIREMENTS_MODEL_RULE_COUNT).toBe(1249);
   });
 
   it('reads units the way the official validator does', () => {
@@ -47,7 +47,7 @@ describe('official FOCUS 1.5 requirements model', () => {
   });
 
   it('every official Cost and Usage example passes every rule it can check, with the conditions it suggests', () => {
-    const files = readdirSync(FIX).filter((f) => f.endsWith('.csv') && !f.startsWith('sku_price') && !f.startsWith('aura') && !f.startsWith('contract'));
+    const files = readdirSync(FIX).filter((f) => f.endsWith('.csv') && !f.startsWith('sku_price') && !f.startsWith('aura') && !f.startsWith('contract') && !f.startsWith('invoice_detail'));
     expect(files.length).toBe(8);
     for (const f of files) {
       const rep = conformance(analyseFocusAnyCsv(readFileSync(join(FIX, f), 'utf8')));
@@ -61,6 +61,8 @@ describe('official FOCUS 1.5 requirements model', () => {
     const expected: Record<string, string[]> = {
       'focus-1.5-sample.csv': [],
       'focus-1.5-contract-commitment-sample.csv': ['CCT-ContractCommitmentFulfillmentInterval-C-003-M'],
+      'focus-1.5-invoice-detail-sample.csv': [],
+      'focus-1.5-billing-period-sample.csv': [],
     };
     for (const [f, want] of Object.entries(expected)) {
       const rep = conformance(analyseFocusAnyCsv(readFileSync(join(SAMPLES, f), 'utf8')));

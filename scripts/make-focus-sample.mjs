@@ -2,7 +2,10 @@
 // Cost and Usage file for trying the FOCUS Explorer. Provider and model names
 // are the fictional ones the FOCUS specification itself uses ("Aura Web",
 // "Solora AI"). Prices are invented and are not any real provider's prices.
-// It also builds focus-1.5-contract-commitment-sample.csv (the matching FOCUS
+// It also builds focus-1.5-invoice-detail-sample.csv (October issued, with a
+// support fee the usage data does not show; November still Open; the
+// November promotional credit not invoiced yet), focus-1.5-billing-period-sample.csv
+// (October Closed, November Open) and focus-1.5-contract-commitment-sample.csv (the matching FOCUS
 // Contract Commitment dataset) and fills ContractApplied in the usage rows so
 // the Explorer can show how far each commitment has been fulfilled, and
 // focus-1.5-sku-price-sample.csv (the matching SKU Price list), which has one
@@ -16,7 +19,7 @@ const COLS = ['BilledCost','BillingAccountId','BillingAccountName','BillingCurre
   'CommitmentDiscountCategory','CommitmentDiscountId','CommitmentDiscountName','CommitmentDiscountQuantity','CommitmentDiscountStatus',
   'CommitmentDiscountType','CommitmentDiscountUnit',
   'ConsumedQuantity','ConsumedUnit','ContractedCost','ContractedUnitPrice','EffectiveCost','HostProviderName',
-  'InvoiceIssuerName','ListCost','ListUnitPrice','PricingCategory','PricingQuantity','PricingUnit','RegionId','RegionName',
+  'InvoiceDetailId','InvoiceId','InvoiceIssuerName','ListCost','ListUnitPrice','PricingCategory','PricingQuantity','PricingUnit','RegionId','RegionName',
   'ResourceId','ResourceName','ServiceCategory','ServiceName','ServiceProviderName','ServiceSubcategory','SkuId','SkuMeter',
   'SkuPriceDetails','SkuPriceId','SubAccountId','SubAccountName','Tags','ContractApplied','x_Environment'];
 
@@ -108,6 +111,24 @@ months.forEach((m, i) => {
     ChargeDescription: 'Promotional credit', ListCost: -150, ContractedCost: -150, EffectiveCost: -150, BilledCost: -150, PricingQuantity: '', PricingUnit: '',
     ServiceCategory: 'AI and Machine Learning', ServiceSubcategory: 'Generative AI', ServiceName: 'Solora Generative AI API', Tags: '{}', x_Environment: '' });
 });
+
+// One invoice per month from the invoice issuer.
+const invoiceIdOf = (periodStart) => `INV-AW-${periodStart.slice(0, 7)}`;
+// The November promotional credit has not reached an invoice yet, so it has no InvoiceId.
+for (const r of rows) if (r.ChargeCategory !== 'Credit') r.InvoiceId = invoiceIdOf(r.BillingPeriodStart);
+// Invoice lines: one per invoice, service and charge category; usage rows point to their line.
+const lines = new Map();
+for (const r of rows) {
+  if (!r.InvoiceId) continue;
+  const k = [r.InvoiceId, r.ServiceName, r.ChargeCategory].join('|');
+  const l = lines.get(k) ?? { r, billed: 0, id: `LINE-${String(lines.size + 1).padStart(3, '0')}` };
+  l.billed = r2(l.billed + Number(r.BilledCost || 0));
+  lines.set(k, l);
+  r.InvoiceDetailId = l.id;
+}
+// October's invoice also carries a support fee that is not in the usage data, so reconciliation finds a difference.
+const oct0 = rows.find((r) => r.InvoiceId === invoiceIdOf(months[0][0]));
+lines.set('support', { r: { ...oct0, ServiceName: 'Aura Support', ChargeCategory: 'Purchase' }, billed: 100, id: `LINE-${String(lines.size + 1).padStart(3, '0')}` });
 
 // ContractApplied: Aura Web usage counts towards a 1-year spend agreement (cost);
 // Solora tokens draw down a prepaid token pack (quantity, in millions of tokens).
@@ -203,3 +224,32 @@ for (const [id, r] of seen) {
 const spCsv = [SP_COLS.join(','), ...spRows.map((r) => SP_COLS.map((c) => esc(r[c])).join(','))].join('\n') + '\n';
 writeFileSync(new URL('../apps/web/public/samples/focus-1.5-sku-price-sample.csv', import.meta.url), spCsv);
 console.log(`${spRows.length} SKU prices written`);
+
+// Matching Invoice Detail dataset (FOCUS 1.5): one line per service and charge category per month.
+const ID_COLS = ['BilledCost','BillingAccountId','BillingCurrency','BillingPeriodEnd','BillingPeriodStart','ChargeCategory','InvoiceDetailCreated',
+  'InvoiceDetailDescription','InvoiceDetailGrain','InvoiceDetailId','InvoiceDetailLastUpdated','InvoiceId','InvoiceIssueDate','InvoiceIssueStatus',
+  'InvoiceIssuerName','PaymentDueDate','PaymentTerms','ReferenceInvoiceId'];
+const idRows = [];
+for (const { r, billed, id } of lines.values()) {
+  const oct = r.BillingPeriodStart.startsWith('2025-10');
+  const created = oct ? '2025-11-02T10:00:00Z' : '2025-12-01T06:00:00Z';
+  idRows.push({ BilledCost: billed, BillingAccountId: r.BillingAccountId, BillingCurrency: r.BillingCurrency, BillingPeriodEnd: r.BillingPeriodEnd,
+    BillingPeriodStart: r.BillingPeriodStart, ChargeCategory: r.ChargeCategory, InvoiceDetailCreated: created, InvoiceDetailLastUpdated: created,
+    InvoiceDetailDescription: `${r.ServiceName} ${r.ChargeCategory.toLowerCase()}`, InvoiceDetailGrain: JSON.stringify(r.ChargeCategory === 'Tax' ? {} : { ServiceName: r.ServiceName }),
+    InvoiceDetailId: id, InvoiceId: r.InvoiceId, InvoiceIssueDate: oct ? '2025-11-03T00:00:00Z' : '',
+    InvoiceIssueStatus: oct ? 'Issued' : 'Open', InvoiceIssuerName: r.InvoiceIssuerName, PaymentDueDate: oct ? '2025-12-03T00:00:00Z' : '',
+    PaymentTerms: 'Net 30', ReferenceInvoiceId: r.InvoiceId });
+}
+const idCsv = [ID_COLS.join(','), ...idRows.map((r) => ID_COLS.map((c) => esc(r[c])).join(','))].join('\n') + '\n';
+writeFileSync(new URL('../apps/web/public/samples/focus-1.5-invoice-detail-sample.csv', import.meta.url), idCsv);
+console.log(`${idRows.length} invoice lines written`);
+
+// Matching Billing Period dataset (FOCUS 1.5).
+const BP_COLS = ['BillingPeriodCreated','BillingPeriodEnd','BillingPeriodLastUpdated','BillingPeriodStart','BillingPeriodStatus','InvoiceIssuerName'];
+const bpRows = [
+  { BillingPeriodStart: months[0][0], BillingPeriodEnd: months[0][1], BillingPeriodStatus: 'Closed', BillingPeriodCreated: '2025-10-01T00:00:00Z', BillingPeriodLastUpdated: '2025-11-03T00:00:00Z' },
+  { BillingPeriodStart: months[1][0], BillingPeriodEnd: months[1][1], BillingPeriodStatus: 'Open', BillingPeriodCreated: '2025-11-01T00:00:00Z', BillingPeriodLastUpdated: '2025-12-01T06:00:00Z' },
+].map((p) => ({ ...p, InvoiceIssuerName: 'Aura Web' }));
+const bpCsv = [BP_COLS.join(','), ...bpRows.map((r) => BP_COLS.map((c) => esc(r[c])).join(','))].join('\n') + '\n';
+writeFileSync(new URL('../apps/web/public/samples/focus-1.5-billing-period-sample.csv', import.meta.url), bpCsv);
+console.log(`${bpRows.length} billing periods written`);
