@@ -1,0 +1,293 @@
+import { useRef, useState } from 'react';
+import { topN, FOCUS_VERSION, type FocusReport } from '@ficecal/focus';
+import { analyseFile } from '../lib/focusFile';
+import { CostLadder } from '../components/CostLadder';
+import { BarList } from '../components/BarList';
+import { money, pct } from '../lib/format';
+
+const SAMPLE_URL = `${import.meta.env.BASE_URL}samples/focus-1.5-sample.csv`;
+
+type State =
+  | { kind: 'idle' }
+  | { kind: 'working'; name: string; ratio: number }
+  | { kind: 'done'; name: string; report: FocusReport }
+  | { kind: 'error'; message: string };
+
+export function FocusExplorer() {
+  const [state, setState] = useState<State>({ kind: 'idle' });
+  const [dragging, setDragging] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+
+  async function run(file: File) {
+    setState({ kind: 'working', name: file.name, ratio: 0 });
+    try {
+      const report = await analyseFile(file, (ratio) => setState({ kind: 'working', name: file.name, ratio }));
+      setState({ kind: 'done', name: file.name, report });
+    } catch (e) {
+      setState({ kind: 'error', message: e instanceof Error ? e.message : 'The file could not be read.' });
+    }
+  }
+
+  async function trySample() {
+    try {
+      const res = await fetch(SAMPLE_URL);
+      if (!res.ok) throw new Error(`Could not load the sample file (HTTP ${res.status}).`);
+      await run(new File([await res.blob()], 'focus-1.5-sample.csv', { type: 'text/csv' }));
+    } catch (e) {
+      setState({ kind: 'error', message: e instanceof Error ? e.message : 'Could not load the sample file.' });
+    }
+  }
+
+  return (
+    <section aria-labelledby="fx-title" className="screen">
+      <header className="screen-head">
+        <h1 id="fx-title">FOCUS Explorer</h1>
+        <p>
+          Check a cloud or AI bill exported in the FOCUS {FOCUS_VERSION} format, and see what you really pay, what you save, and what
+          your AI tokens cost. <strong>The file is read inside your browser and is never uploaded.</strong>
+        </p>
+      </header>
+
+      <div
+        className={`panel dropzone${dragging ? ' dragging' : ''}`}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          const f = e.dataTransfer.files[0];
+          if (f) void run(f);
+        }}
+      >
+        <h2>1. Choose a FOCUS file</h2>
+        <p>Drag a CSV file here, or:</p>
+        <p className="dz-actions">
+          <input id="fx-file" ref={input} className="visually-hidden" type="file" accept=".csv,text/csv"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void run(f);
+              e.target.value = '';
+            }} />
+          <label className="button-like" htmlFor="fx-file">Choose CSV file</label>
+          <button type="button" className="secondary" onClick={trySample}>Try the sample file</button>
+        </p>
+        <details className="why">
+          <summary>Where do I get a FOCUS file?</summary>
+          <ul>
+            <li><strong>Google Cloud:</strong> set up the FOCUS export to BigQuery, query the FOCUS view for one billing month, and save the result as CSV.</li>
+            <li><strong>AWS:</strong> create a FOCUS data export in Billing and Cost Management (Data Exports), then download a CSV part.</li>
+            <li><strong>Azure:</strong> in Cost Management, create a FOCUS cost export and download the CSV.</li>
+          </ul>
+          <p className="note">
+            The sample file is <strong>synthetic</strong>: it uses the made-up provider names from the FOCUS specification (Aura Web, Solora AI) and invented prices.
+          </p>
+        </details>
+      </div>
+
+      <div aria-live="polite">
+        {state.kind === 'working' && (
+          <div className="panel" role="status">
+            Reading {state.name}… {state.ratio > 0 && `${Math.round(state.ratio * 100)}%`}
+            <progress max={1} value={state.ratio || undefined} aria-label="Reading file" />
+          </div>
+        )}
+        {state.kind === 'error' && (
+          <div className="panel error" role="alert">
+            {state.message}
+          </div>
+        )}
+        {state.kind === 'done' && <Report name={state.name} report={state.report} />}
+      </div>
+    </section>
+  );
+}
+
+function Report({ name, report }: { name: string; report: FocusReport }) {
+  const [cur, setCur] = useState(0);
+  const c = report.currencies[cur];
+  const h = report.header;
+  const mandatoryTotal = h.present.Mandatory.length + h.missing.Mandatory.length;
+  const errors = report.issues.filter((i) => i.severity === 'error');
+
+  if (!c) return <div className="panel error" role="alert">The file has a header but no rows.</div>;
+  const cc = c.currency;
+  const m = (x: number) => money(x, cc);
+  const months = Object.keys(c.byMonth).sort();
+  const aiSpend = c.byServiceCategory['AI and Machine Learning'] ?? 0;
+  const used = c.commitment.usedEffectiveCost;
+  const unused = c.commitment.unusedEffectiveCost;
+  const s = c.savings;
+
+  return (
+    <>
+      <section className={`panel answer ${report.conforms ? 'verdict-saves' : 'verdict-costs-more'}`} aria-labelledby="fx-answer">
+        <h2 id="fx-answer">Answer</h2>
+        <p className="verdict">
+          {report.conforms
+            ? `Looks like valid FOCUS ${report.focusVersion} on the checks FiceCal runs`
+            : `${h.missing.Mandatory.length + errors.length} problem${h.missing.Mandatory.length + errors.length === 1 ? '' : 's'} to fix before you rely on this file`}
+        </p>
+        <p className="headline">
+          {name}: <strong>{report.rowCount.toLocaleString('en-GB')}</strong> rows, billing month{months.length === 1 ? '' : 's'} {months.join(', ')}.
+          You used <strong>{m(c.totals.EffectiveCost)}</strong> of services (effective cost) and were invoiced <strong>{m(c.totals.BilledCost)}</strong>.
+        </p>
+        {report.currencies.length > 1 && (
+          <div className="field">
+            <label htmlFor="fx-cur">Billing currency</label>
+            <select id="fx-cur" value={cur} onChange={(e) => setCur(Number(e.target.value))}>
+              {report.currencies.map((x, i) => (
+                <option key={x.currency} value={i}>{x.currency} ({x.rows} rows)</option>
+              ))}
+            </select>
+            <p className="hint">This file has several billing currencies. FiceCal never adds them together.</p>
+          </div>
+        )}
+        <dl className="kpis">
+          <div><dt>Mandatory columns</dt><dd>{h.present.Mandatory.length} of {mandatoryTotal}</dd></div>
+          <div><dt>Effective savings rate</dt><dd>{s.totalRate === null ? 'n/a' : pct(s.totalRate)}</dd></div>
+          <div><dt>AI and ML share of spend</dt><dd>{c.totals.EffectiveCost > 0 ? pct(aiSpend / c.totals.EffectiveCost) : 'n/a'}</dd></div>
+          {used + unused > 0 && <div><dt>Commitment used</dt><dd>{pct(used / (used + unused))}</dd></div>}
+          {report.tokens && <div><dt>Cost per 1M tokens</dt><dd>{report.tokens.costPerMillionTokens === null ? 'n/a' : m(report.tokens.costPerMillionTokens)}</dd></div>}
+        </dl>
+      </section>
+
+      <section className="panel" aria-labelledby="fx-costs">
+        <h2 id="fx-costs">2. From price list to what you pay</h2>
+        <CostLadder
+          caption={`The four FOCUS costs for usage (${cc})`}
+          currency={cc}
+          steps={[
+            { label: 'List cost', value: c.comparison.ListCost, note: 'the public price tag' },
+            { label: 'Contracted cost', value: c.comparison.ContractedCost, note: `after your negotiated discount: saves ${m(s.negotiated)}` },
+            { label: 'Effective cost', value: c.comparison.EffectiveCost, note: `after commitments, net of unused commitment: saves ${m(s.commitment)} more` },
+          ]}
+        />
+        <p>
+          In total you paid <strong>{m(s.total)}</strong> less than list price on usage, an effective savings rate of{' '}
+          <strong>{s.totalRate === null ? 'n/a' : pct(s.totalRate)}</strong>.
+        </p>
+        <details className="why">
+          <summary>What do the four costs mean?</summary>
+          <p>Think of buying fuel:</p>
+          <ul>
+            <li><strong>List cost</strong> is the price on the pump.</li>
+            <li><strong>Contracted cost</strong> is the price with your company fuel card (a negotiated discount).</li>
+            <li><strong>Effective cost</strong> also spreads prepaid deals over the days you used them, like a monthly fuel pass, including the part of the pass you paid for but did not use. It is the best number for unit costs and showback.</li>
+            <li><strong>Billed cost</strong> is what the invoice says this month, for example the whole fuel pass on the day you bought it. Use it to reconcile invoices and plan cash.</li>
+          </ul>
+          <p className="note">
+            Method: FOCUS {report.focusVersion} Cost Comparison, on Usage rows only (purchases are already spread into the effective cost of the usage they cover).
+            {c.correctionRows > 0 && ` ${c.correctionRows} correction row${c.correctionRows === 1 ? '' : 's'} left out.`}{' '}
+            The effective savings rate is (list − effective) ÷ list.
+          </p>
+        </details>
+      </section>
+
+      <section className="panel" aria-labelledby="fx-where">
+        <h2 id="fx-where">3. Where the money goes</h2>
+        <div className="two-col">
+          <BarList title="Effective cost by service category" currency={cc} items={topN(c.byServiceCategory, 8)} />
+          <BarList title="Top services" currency={cc} items={topN(c.byService, 8)} />
+        </div>
+        <table className="data">
+          <caption>Charge categories</caption>
+          <thead><tr><th scope="col">Category</th><th scope="col">Effective cost</th><th scope="col">Billed cost</th></tr></thead>
+          <tbody>
+            {Object.entries(c.byChargeCategory).map(([k, v]) => (
+              <tr key={k}><th scope="row">{k}</th><td>{m(v.EffectiveCost)}</td><td>{m(v.BilledCost)}</td></tr>
+            ))}
+          </tbody>
+        </table>
+        {months.length > 1 && (
+          <table className="data">
+            <caption>By billing month</caption>
+            <thead><tr><th scope="col">Month</th><th scope="col">Effective cost</th><th scope="col">Billed cost</th></tr></thead>
+            <tbody>
+              {months.map((k) => (
+                <tr key={k}><th scope="row">{k}</th><td>{m(c.byMonth[k]!.EffectiveCost)}</td><td>{m(c.byMonth[k]!.BilledCost)}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {used + unused > 0 && (
+          <p>
+            <strong>Commitments:</strong> {m(used)} of commitment covered real usage and {m(unused)} went unused
+            ({pct(unused / (used + unused))} waste). {unused / (used + unused) > 0.05
+              ? 'Consider a smaller commitment or moving more steady workloads onto it.'
+              : 'Utilisation is healthy.'}
+          </p>
+        )}
+      </section>
+
+      {report.tokens && (
+        <section className="panel" aria-labelledby="fx-ai">
+          <h2 id="fx-ai">4. AI tokens</h2>
+          <dl className="kpis">
+            <div><dt>Tokens</dt><dd>{(report.tokens.tokens / 1e6).toLocaleString('en-GB', { maximumFractionDigits: 1 })} million</dd></div>
+            <div><dt>Token spend</dt><dd>{m(report.tokens.effectiveCost)}</dd></div>
+            <div><dt>Cost per 1M tokens</dt><dd>{report.tokens.costPerMillionTokens === null ? 'n/a' : m(report.tokens.costPerMillionTokens)}</dd></div>
+            <div><dt>Prompt-cache hit rate</dt><dd>{report.tokens.cacheHitRate === null ? 'n/a' : pct(report.tokens.cacheHitRate)}</dd></div>
+          </dl>
+          <table className="data">
+            <caption>By model</caption>
+            <thead><tr><th scope="col">Model</th><th scope="col">Token spend</th><th scope="col">Input ÷ output tokens</th></tr></thead>
+            <tbody>
+              {Object.entries(report.tokens.costByModel).sort((a, b) => b[1] - a[1]).map(([id, v]) => {
+                const ratio = report.tokens!.inputOutputRatioByModel[id];
+                return (
+                  <tr key={id}><th scope="row">{id}</th><td>{m(v)}</td><td>{ratio == null ? 'n/a' : `${ratio.toFixed(1)} : 1`}</td></tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <p className="note">
+            Token rows are Usage rows in the “AI and Machine Learning” service category whose consumed unit is tokens; model and token type come from
+            SkuPriceDetails (ModelId, TokenDirection, TokenCacheAction). Cache hit rate = cached input tokens read ÷ all input tokens.
+            Use these figures in the <a href="#/use-case">AI Use-Case Check</a> instead of guesses.
+          </p>
+        </section>
+      )}
+
+      <section className="panel" aria-labelledby="fx-check">
+        <h2 id="fx-check">5. FOCUS {report.focusVersion} checks</h2>
+        <ul>
+          <li>Mandatory columns: {h.present.Mandatory.length} of {mandatoryTotal} present{h.missing.Mandatory.length > 0 && <>, <strong>missing: {h.missing.Mandatory.join(', ')}</strong></>}.</li>
+          <li>Recommended columns: {h.present.Recommended.length} of {h.present.Recommended.length + h.missing.Recommended.length}. Conditional columns: {h.present.Conditional.length} of {h.present.Conditional.length + h.missing.Conditional.length} (needed only when your provider uses that feature).</li>
+          <li>Custom columns (x_): {h.custom.length === 0 ? 'none' : h.custom.join(', ')}.</li>
+          {h.duplicates.length > 0 && <li><strong>Duplicate column names:</strong> {h.duplicates.join(', ')}.</li>}
+        </ul>
+        {h.unknown.length > 0 && (
+          <table className="data">
+            <caption>Columns FiceCal does not recognise</caption>
+            <thead><tr><th scope="col">Column</th><th scope="col">Hint</th></tr></thead>
+            <tbody>{h.unknown.map((u) => <tr key={u.name}><th scope="row">{u.name}</th><td>{u.hint}</td></tr>)}</tbody>
+          </table>
+        )}
+        {report.issues.length === 0 ? (
+          <p>All rows passed the value checks (not empty where required, numbers, dates, JSON, allowed values, currency codes).</p>
+        ) : (
+          <table className="data">
+            <caption>Row problems</caption>
+            <thead><tr><th scope="col">Problem</th><th scope="col">Rows</th><th scope="col">Examples (row: value)</th></tr></thead>
+            <tbody>
+              {report.issues.map((i) => (
+                <tr key={i.rule + i.column}>
+                  <th scope="row">{i.message}</th>
+                  <td>{i.count.toLocaleString('en-GB')}</td>
+                  <td>{i.examples.map((x) => `${x.row}: ${x.value === '' ? '(empty)' : x.value}`).join(' · ')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <p className="note">
+          These are practical checks taken from the FOCUS {report.focusVersion} column definitions, not an official conformance certificate.
+          Column definitions © FOCUS contributors, CC BY 4.0.
+        </p>
+      </section>
+    </>
+  );
+}

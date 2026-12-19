@@ -215,6 +215,38 @@ A scenario is a JSON envelope containing:
 
 *Tests:* `scenario.test.ts` (2).
 
+## 7a. FOCUS 1.5 file analysis — `packages/focus`
+
+**Column catalogue.** `src/spec/cost-and-usage-1.5.json` is generated from the official FOCUS specification repository (tag `v1.5`, commit 09d09ab, CC BY 4.0). It holds the 69 Cost and Usage columns: 21 Mandatory, 4 Recommended and 44 Conditional. For each column it records the data type, whether nulls are allowed, and the allowed values where the spec lists them.
+
+**Reader.** A streaming RFC 4180 CSV parser reads the file in chunks inside a Web Worker, so the file never leaves the browser.
+
+**Checks** (a practical subset of the spec, not certification):
+
+- Header: are the Mandatory columns present, and are any names duplicated?
+- Unknown names, with a hint for older FOCUS names (for example `ProviderName`, which was removed in 1.4), for wrong letter case, and for custom columns that lack the `x_` prefix.
+- Rows: no nulls where the spec forbids them, and NumericFormat (no currency symbols, commas or `+`).
+- Rows: Date/Time must be ISO 8601 UTC with `Z`, and JSON fields must parse.
+- Rows: values must come from the allowed-values lists (ChargeCategory, PricingCategory, ServiceCategory and Subcategory, and others), and currencies must be ISO 4217 codes.
+
+**Aggregation** is done separately for each `BillingCurrency`, because different currencies are never added together.
+
+| Output | Formula |
+|---|---|
+| Spend totals | Σ EffectiveCost and Σ BilledCost over all rows |
+| Cost comparison | Σ List, Contracted and Effective cost over **Usage rows**, excluding `ChargeClass = Correction` |
+| Negotiated savings | List − Contracted |
+| Commitment savings | Contracted − Effective (net of unused commitment) |
+| Effective Savings Rate | (List − Effective) ÷ List |
+| Commitment utilisation | Used ÷ (Used + Unused), using EffectiveCost by `CommitmentDiscountStatus` |
+| Token metrics | §4.5, on Usage rows in "AI and Machine Learning" whose ConsumedUnit is tokens |
+
+*Why Usage rows only?* FOCUS spreads a commitment purchase into the EffectiveCost of the usage it covers (the purchase row has EffectiveCost 0). If the Purchase rows were added as well, the commitment would be counted twice. Unused commitment appears as Usage rows with ListCost 0, so waste lowers the savings rate, which is correct. This follows the FOCUS 1.5 *Cost Comparison* supported feature: List vs Contracted shows negotiated savings, Contracted vs Effective shows commitment savings, and List vs Effective shows total savings.
+
+*Tests:* `packages/focus/test` (22). These include every official FOCUS 1.5 AI example dataset (`ai_model_billing`, `ai_prompt_caching`), with expected values computed independently in Python, and the synthetic sample shipped with the app. The sample (`apps/web/public/samples/focus-1.5-sample.csv`, built by `scripts/make-focus-sample.mjs`) uses the spec's fictional providers and invented prices.
+
+**Planned:** Parquet files through DuckDB-WASM, the Contract Commitment and SKU Price datasets, and the official requirements-model rules.
+
 ---
 
 ## 8. v1 → v2 change log (for the thesis appendix)

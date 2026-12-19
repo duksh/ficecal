@@ -4,9 +4,9 @@
 
 FiceCal v2 is the research artefact for the DBA study *"Implementation of a Framework to Enhance Productivity within Businesses through Agentic AI"* (Open University of Mauritius). It operationalises the Agentic AI Productivity and Governance Framework (AAPGF).
 
-FiceCal v1 remains live at <https://duksh.github.io>. v2 will be published at `/v2`.
+FiceCal v1 remains live at <https://duksh.github.io>.
 
-> Status: **Phase 1 preview.** Engine + web app with the AI Use-Case Check. Live at <https://duksh.github.io/ficecal/> (deployed from `develop`).
+> Status: **Phase 1 preview.** Engine + web app with the AI Use-Case Check and the FOCUS Explorer. Live at <https://duksh.github.io/ficecal/> (deployed from `develop`).
 
 ## What's here
 
@@ -17,7 +17,9 @@ packages/engine   Pure TypeScript calculation engine (no UI, no network), fully 
   wtcv/           Workforce-Adjusted ROI (reproduces proposal Table 2)
   carbon/         operational + embodied kgCO2e, region comparison
   scenario/       versioned, SHA-256-sealed scenario files
-apps/web          Vite + React web app (no analytics, no server)
+packages/focus    FOCUS 1.5 column catalogue (from the official spec), streaming CSV reader, checks, cost comparison
+apps/web          Vite + React web app (no analytics, no server); FOCUS files are analysed in a Web Worker, never uploaded
+scripts/          make-focus-sample.mjs builds the synthetic FOCUS sample file
 packages/data     Reference data, each file with source + date (Google 2025 grid carbon, assumptions)
 docs/             Model specification, architecture decisions
 ```
