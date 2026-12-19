@@ -1,6 +1,7 @@
 import { fulfilment, unmatchedApplied, type ContractCommitmentReport, type FocusReport, type Fulfilment, type FulfilmentStatus } from '@ficecal/focus';
 import { ChecksSection } from './FocusChecks';
 import { money, pct } from '../lib/format';
+import { amount } from '../lib/units';
 
 const STATUS: Record<FulfilmentStatus, { label: string; tone: 'good' | 'warn' | 'bad' | 'muted' }> = {
   fulfilled: { label: 'Fulfilled', tone: 'good' },
@@ -12,15 +13,6 @@ const STATUS: Record<FulfilmentStatus, { label: string; tone: 'good' | 'warn' | 
   'not-measurable': { label: 'Cannot measure', tone: 'muted' },
 };
 
-const SCALE: Record<string, string> = { '1000': 'thousand', '1000000': 'million', '1000000000': 'billion' };
-/** Money for currency units; otherwise a quantity, reading FOCUS block units like "1000000 Tokens" as "million tokens". */
-const amount = (x: number | null, unit: string) => {
-  if (x === null) return 'n/a';
-  if (/^[A-Z]{3}$/.test(unit)) return money(x, unit);
-  const block = unit.match(/^(\d+) (.+)$/);
-  const label = block && SCALE[block[1]!] ? `${SCALE[block[1]!]} ${block[2]!.toLowerCase()}` : unit;
-  return `${x.toLocaleString('en-GB', { maximumFractionDigits: x < 100 ? 1 : 0 })} ${label}`;
-};
 const day = (iso: string) => (iso ? iso.slice(0, 10) : '?');
 
 /** FOCUS Contract Commitment dataset, with fulfilment when a Cost and Usage file is loaded too. */

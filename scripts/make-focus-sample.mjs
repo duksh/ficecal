@@ -4,7 +4,10 @@
 // "Solora AI"). Prices are invented and are not any real provider's prices.
 // It also builds focus-1.5-contract-commitment-sample.csv (the matching FOCUS
 // Contract Commitment dataset) and fills ContractApplied in the usage rows so
-// the Explorer can show how far each commitment has been fulfilled.
+// the Explorer can show how far each commitment has been fulfilled, and
+// focus-1.5-sku-price-sample.csv (the matching SKU Price list), which has one
+// price cut that the November usage was not charged at, so the price check
+// has something to find.
 // Run: node scripts/make-focus-sample.mjs
 import { writeFileSync } from 'node:fs';
 
@@ -85,7 +88,7 @@ months.forEach((m, i) => {
   // Generative AI tokens for a support assistant (synthetic prices per 1M tokens)
   const T = (desc, qty, listPerM, details) => usage(m, { desc, qty: Math.round(qty * g), unit: 'Tokens', per: 1e6, listUnit: listPerM,
     pricingUnit: '1000000 Tokens', cat: 'AI and Machine Learning', sub: 'Generative AI', svc: 'Solora Generative AI API',
-    sku: `solora-pro-${details.TokenDirection.toLowerCase()}-${details.TokenCacheAction.toLowerCase()}`, meter: `${details.TokenCacheAction} ${details.TokenDirection} Tokens`,
+    sku: `${details.ModelId.replace('solora-reasoning-', 'solora-')}-${details.TokenDirection.toLowerCase()}-${details.TokenCacheAction.toLowerCase()}`, meter: `${details.TokenCacheAction} ${details.TokenDirection} Tokens`,
     resource: 'support-assistant', details });
   T('Input tokens (uncached)', 140e6 * (i === 0 ? 1 : 0.7), 3, model('solora-reasoning-pro', 'Input', 'Uncached'));
   T('Cache read input tokens', 260e6 * (i === 0 ? 1 : 1.25), 0.3, model('solora-reasoning-pro', 'Input', 'Read'));
@@ -152,3 +155,47 @@ const ccRows = [
 const ccCsv = [CC_COLS.join(','), ...ccRows.map((r) => CC_COLS.map((c) => esc(r[c])).join(','))].join('\n') + '\n';
 writeFileSync(new URL('../apps/web/public/samples/focus-1.5-contract-commitment-sample.csv', import.meta.url), ccCsv);
 console.log(`${ccRows.length} contract commitments written`);
+
+// Matching SKU Price dataset (FOCUS 1.5 preview): a List price for every SKU
+// used, a Contracted price (10% off) under the same agreement, and:
+//  - egress: price cut from 2025-11-01 (0.085 -> 0.08) that the November usage still charged the old price for;
+//  - pro output tokens: price cut announced for 2026-02-01 (15 -> 12);
+//  - vm-gp-4: also priced in EUR;
+//  - k8s-mgmt: left out, so it shows as "not in the price list".
+const SP_COLS = ['ChargeCategory','CommitmentDiscountCategory','ContractId','PricingCurrency','PricingCurrencyCategory','PricingRegionId',
+  'PricingServiceName','PricingUnit','PurchaseDurationType','PurchasePaymentModel','QuantityTierMaximum','QuantityTierMinimum',
+  'ServiceProviderName','SkuId','SkuPriceCreated','SkuPriceDescription','SkuPriceEffectiveEnd','SkuPriceEffectiveStart',
+  'SkuPriceEligibility','SkuPriceId','SkuPriceLastUpdated','UnitPrice','UnitPriceType'];
+const PUBLIC = JSON.stringify({ IsGlobalScope: true });
+const OURS = JSON.stringify({ IsGlobalScope: false, InclusionOperator: 'Or', Inclusions: [{ Dimension: 'BillingAccountId', Operator: 'In', Values: ['ba-7001'] }] });
+const seen = new Map();
+for (const r of rows) if (r.ChargeCategory === 'Usage' && r.SkuPriceId && !seen.has(r.SkuPriceId)) seen.set(r.SkuPriceId, r);
+const spRows = [];
+const sp = (r, o) => spRows.push({ ChargeCategory: 'Usage', ContractId: '', PricingCurrency: 'USD', PricingCurrencyCategory: 'Payable', PricingRegionId: r.RegionId,
+  PricingServiceName: r.ServiceName, PricingUnit: r.PricingUnit, QuantityTierMinimum: 0, QuantityTierMaximum: '', ServiceProviderName: r.ServiceProviderName,
+  SkuId: r.SkuId, SkuPriceCreated: '2024-12-01T00:00:00Z', SkuPriceLastUpdated: '2025-09-15T00:00:00Z', SkuPriceEffectiveStart: '2025-01-01T00:00:00Z',
+  SkuPriceEffectiveEnd: '', SkuPriceEligibility: PUBLIC, SkuPriceId: r.SkuPriceId, UnitPriceType: 'List',
+  SkuPriceDescription: `${r.ChargeDescription.replace(/ \(on demand\)/, '')}, per ${{ '1000000 Tokens': 'million tokens', Hours: 'hour' }[r.PricingUnit] ?? r.PricingUnit}`, ...o });
+const contracted = (r, o) => sp(r, { ContractId: CONTRACT, UnitPriceType: 'Contracted', SkuPriceEligibility: OURS, SkuPriceEffectiveStart: '2025-10-01T00:00:00Z', ...o });
+const CHANGES = {
+  'egress-std': { date: '2025-11-01T00:00:00Z', list: 0.08 },
+  'solora-pro-output-uncached-std': { date: '2026-02-01T00:00:00Z', list: 12 },
+};
+for (const [id, r] of seen) {
+  if (id === 'k8s-mgmt-std') continue;
+  const list = Number(r.ListUnitPrice);
+  const ch = CHANGES[id];
+  if (ch) {
+    sp(r, { UnitPrice: list, SkuPriceEffectiveEnd: ch.date });
+    sp(r, { UnitPrice: ch.list, SkuPriceEffectiveStart: ch.date, SkuPriceLastUpdated: '2025-10-15T00:00:00Z' });
+    contracted(r, { UnitPrice: r2(list * NEG), SkuPriceEffectiveEnd: ch.date });
+    contracted(r, { UnitPrice: r2(ch.list * NEG), SkuPriceEffectiveStart: ch.date, SkuPriceLastUpdated: '2025-10-15T00:00:00Z' });
+  } else {
+    sp(r, { UnitPrice: list });
+    contracted(r, { UnitPrice: r2(list * NEG) });
+  }
+  if (id === 'vm-gp-4-std') sp(r, { UnitPrice: 0.088, PricingCurrency: 'EUR' });
+}
+const spCsv = [SP_COLS.join(','), ...spRows.map((r) => SP_COLS.map((c) => esc(r[c])).join(','))].join('\n') + '\n';
+writeFileSync(new URL('../apps/web/public/samples/focus-1.5-sku-price-sample.csv', import.meta.url), spCsv);
+console.log(`${spRows.length} SKU prices written`);

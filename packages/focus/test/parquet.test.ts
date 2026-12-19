@@ -8,6 +8,8 @@ import { analyseFocusAnyCsv as analyseFocusCsvAny, type FocusAnyReport, type Foc
 const FIX = fileURLToPath(new URL('./fixtures/focus-spec-v1.5', import.meta.url));
 const SAMPLE = fileURLToPath(new URL('../../../apps/web/public/samples/focus-1.5-sample.csv', import.meta.url));
 const CC_SAMPLE = fileURLToPath(new URL('../../../apps/web/public/samples/focus-1.5-contract-commitment-sample.csv', import.meta.url));
+const SP_SAMPLE = fileURLToPath(new URL('../../../apps/web/public/samples/focus-1.5-sku-price-sample.csv', import.meta.url));
+const datasetOf = (path: string) => detectDataset(parseCsv(readFileSync(path, 'utf8').split('\n')[0]!)[0]!);
 
 /** Turn a FOCUS CSV into a typed Parquet file, the way a warehouse export would. */
 function csvToParquet(text: string, rowGroupSize = 4): ArrayBuffer {
@@ -35,8 +37,9 @@ const asBuffer = (ab: ArrayBuffer) => ({ byteLength: ab.byteLength, slice: (s: n
 
 describe('FOCUS from Parquet', () => {
   const all = readdirSync(FIX).filter((f) => f.endsWith('.csv'));
-  const files = [...all.filter((f) => !f.startsWith('contract_commitment')).map((f) => join(FIX, f)), SAMPLE];
-  const ccFiles = [...all.filter((f) => f.startsWith('contract_commitment')).map((f) => join(FIX, f)), CC_SAMPLE];
+  const files = [...all.map((f) => join(FIX, f)).filter((f) => datasetOf(f) === 'cost-and-usage'), SAMPLE];
+  const ccFiles = [...all.map((f) => join(FIX, f)).filter((f) => datasetOf(f) === 'contract-commitment'), CC_SAMPLE];
+  const spFiles = [...all.map((f) => join(FIX, f)).filter((f) => datasetOf(f) === 'sku-price'), SP_SAMPLE];
 
   it.each(files)('gives the same report as the CSV: %s', async (path) => {
     const text = readFileSync(path, 'utf8');
@@ -66,6 +69,16 @@ describe('FOCUS from Parquet', () => {
     if (a.dataset !== 'contract-commitment' || b.dataset !== 'contract-commitment') throw new Error('wrong dataset');
     expect(b.conforms).toBe(a.conforms);
     expect(b.commitments).toEqual(a.commitments);
+  });
+
+  it.each(spFiles)('reads a SKU Price file from Parquet like the CSV: %s', async (path) => {
+    const text = readFileSync(path, 'utf8');
+    const a = analyseFocusCsvAny(text);
+    const b = await analyseFocusParquet(asBuffer(csvToParquet(text, 5)));
+    if (a.dataset !== 'sku-price' || b.dataset !== 'sku-price') throw new Error('wrong dataset');
+    expect(b.conforms).toBe(a.conforms);
+    expect(b.issues).toEqual(a.issues);
+    expect(b.prices).toEqual(a.prices);
   });
 
   it('picks CSV or Parquet from the first bytes, not the file name', async () => {
