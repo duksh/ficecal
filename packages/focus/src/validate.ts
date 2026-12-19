@@ -71,7 +71,8 @@ export interface RowIssue {
   examples: { row: number; value: string }[];
 }
 
-const NUMERIC = /^-?(\d+\.?\d*|\.\d+)([eE]-?\d+)?$/;
+// Unambiguous (no overlapping repetitions) so it runs in linear time on any input.
+const NUMERIC = /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE]-?\d+)?$/;
 const DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 const CURRENCY = /^[A-Z]{3}$/;
 const CURRENCY_COLUMNS = new Set(['BillingCurrency', 'PricingCurrency']);
