@@ -1,5 +1,6 @@
 import { fulfilment, unmatchedApplied, type ContractCommitmentReport, type FocusReport, type Fulfilment, type FulfilmentStatus } from '@ficecal/focus';
 import { ChecksSection } from './FocusChecks';
+import { OfficialRules } from './OfficialRules';
 import { money, pct } from '../lib/format';
 import { amount } from '../lib/units';
 
@@ -123,6 +124,7 @@ export function ContractsReport({ name, report, usage }: { name: string; report:
       </section>
 
       <ChecksSection id="cc-check" title={`Contract Commitment checks (FOCUS ${report.focusVersion})`} datasetName="Contract Commitment" header={report.header} issues={report.issues} />
+      <OfficialRules id="cc-official" title={`Official FOCUS ${report.conformance.modelVersion} rules for Contract Commitment`} report={report.conformance} />
     </>
   );
 }

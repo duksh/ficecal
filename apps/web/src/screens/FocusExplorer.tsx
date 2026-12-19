@@ -4,6 +4,7 @@ import { analyseFile } from '../lib/focusFile';
 import { ContractsReport } from '../components/ContractsReport';
 import { PricesReport } from '../components/PricesReport';
 import { ChecksSection } from '../components/FocusChecks';
+import { OfficialRules } from '../components/OfficialRules';
 import { CostLadder } from '../components/CostLadder';
 import { BarList } from '../components/BarList';
 import { money, pct } from '../lib/format';
@@ -301,6 +302,7 @@ function Report({ name, report }: { name: string; report: FocusReport }) {
       )}
 
       <ChecksSection id="fx-check" title={`5. FOCUS ${report.focusVersion} checks`} datasetName="Cost and Usage" header={h} issues={report.issues} />
+      <OfficialRules id="fx-official" title={`6. Official FOCUS ${report.conformance.modelVersion} rules`} report={report.conformance} />
     </>
   );
 }
