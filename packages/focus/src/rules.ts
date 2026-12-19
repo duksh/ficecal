@@ -62,7 +62,7 @@ export const REQUIREMENTS_MODEL_RULE_COUNT = Object.keys(RULES).length;
  */
 const KNOWN_GAPS: Record<string, string> = {
   'CCT-ContractCommitmentFulfillmentInterval-C-003-M':
-    'The model lists "Semi-Annually", "Annually" and "Total Term" (as in FOCUS 1.4); the FOCUS 1.5 column definition and its own examples use "Semi-Annual", "Annual" and "Full Period". A failure on those three values may be a gap in the model, not in your file.',
+    'The requirements model lists "Semi-Annually", "Annually" and "Total Term"; the FOCUS column definition (since 1.4) and the official examples use "Semi-Annual", "Annual" and "Full Period". A failure on those three values is a known model error, not a problem in your file (reported as FOCUS_Spec issue #2927, an errata candidate).',
 };
 
 type Row = string[];

@@ -362,7 +362,7 @@ One page that answers the CFO's question "Is AI delivering value we can book, an
 
 **Validation.** All 8 official Cost and Usage example files pass every rule FiceCal can run (≥150 checked each). Running the model on FiceCal's own sample found 10 real gaps (commitment columns, pricing fields that must be null without a SkuPriceId, credit costs, unit format), now fixed.
 
-**Finding (model vs text).** Rule `CCT-ContractCommitmentFulfillmentInterval-C-003-M` lists "Semi-Annually", "Annually", "Total Term" (FOCUS 1.4 values); the 1.5 column definition and the official Contract Commitment examples use "Semi-Annual", "Annual", "Full Period". The rule is run as published, with a note.
+**Finding (model vs text).** Rule `CCT-ContractCommitmentFulfillmentInterval-C-003-M` lists "Semi-Annually", "Annually", "Total Term"; the column definition (since 1.4) and the official Contract Commitment examples use "Semi-Annual", "Annual", "Full Period", and the model's own rule C-004-C already uses "Full Period". The FOCUS Working Group has an open errata item for it, [FOCUS_Spec #2927](https://github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS_Spec/issues/2927) (opened 13 Dec 2026, 1.5 errata tracker #2849). FiceCal runs the rule as published, with a note, until the model is corrected.
 
 **Limits.** This is FiceCal's reading of the model, not a certification; the official validator is the reference.
 

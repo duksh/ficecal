@@ -46,13 +46,13 @@ describe('<FocusExplorer />', () => {
     expect(screen.getByText(/CostAndUsage MUST include AllocatedMethodId/)).toBeTruthy();
   });
 
-  it('flags the official model’s outdated interval names on the Contract Commitment sample', async () => {
+  it('flags the official model’s wrong interval names on the Contract Commitment sample', async () => {
     render(<FocusExplorer />);
     await userEvent.upload(screen.getByLabelText('Choose CSV or Parquet files'), csvFile(CC_SAMPLE, 'cc.csv'));
     expect(await screen.findByRole('heading', { name: 'Official FOCUS 1.5 rules for Contract Commitment' })).toBeTruthy();
     expect((screen.getByRole('checkbox', { name: /^Contract commitments/ }) as HTMLInputElement).disabled).toBe(true);
     expect(screen.getByText('1 MUST rule broken.')).toBeTruthy();
-    expect(screen.getByText(/may be a gap in the model, not in your file/)).toBeTruthy();
+    expect(screen.getByText(/known model error, not a problem in your file \(reported as FOCUS_Spec issue #2927/)).toBeTruthy();
   });
 
   it('lists what to fix in a broken file', async () => {
