@@ -2,7 +2,7 @@
  * One-call analysis of a FOCUS 1.5 Cost and Usage CSV. Works on a string or a
  * stream of text chunks, so large files never have to sit in memory twice.
  */
-import { effectiveCostPerMillionTokens, focusCacheHitRate, inputOutputRatioByModel, isTokenUnit } from '@ficecal/engine';
+import { effectiveCostPerMillionTokens, focusCacheHitRate, focusCacheCostEfficiency, inputOutputRatioByModel, isTokenUnit } from '@ficecal/engine';
 import { CsvParser } from './csv';
 import { checkHeader, RowValidator, type HeaderReport, type RowIssue } from './validate';
 import { FocusAggregator, savings, type CurrencySummary } from './aggregate';
@@ -23,6 +23,8 @@ export interface TokenSummary {
   effectiveCost: number;
   costPerMillionTokens: number | null;
   cacheHitRate: number | null;
+  /** 1 − actual input cost ÷ uncached-equivalent cost (Tokenomics Foundation, provisional). */
+  cacheCostEfficiency: number | null;
   inputOutputRatioByModel: Record<string, number | null>;
   costByModel: Record<string, number>;
 }
@@ -137,6 +139,7 @@ function summariseTokens(rows: FocusAggregator['tokenRows']): TokenSummary | nul
     effectiveCost: t.reduce((s, r) => s + r.EffectiveCost, 0),
     costPerMillionTokens: effectiveCostPerMillionTokens(t),
     cacheHitRate: focusCacheHitRate(t),
+    cacheCostEfficiency: focusCacheCostEfficiency(t),
     inputOutputRatioByModel: inputOutputRatioByModel(t),
     costByModel,
   };

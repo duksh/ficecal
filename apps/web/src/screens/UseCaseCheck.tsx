@@ -61,11 +61,12 @@ export function UseCaseCheck() {
               [
                 ['inputUncached', 'Input tokens (not cached)'],
                 ['cacheRead', 'Input tokens read from cache'],
+                ['cacheWrite', 'Input tokens written to cache'],
                 ['output', 'Output tokens (visible answer)'],
                 ['reasoning', 'Reasoning tokens (hidden thinking)'],
               ] as const
             ).map(([k, label]) => (
-              <NumberField key={k} label={label} value={inputs.tokensPerCall[k]} min={0} step={100} evidence="assumed"
+              <NumberField key={k} label={label} value={inputs.tokensPerCall[k] ?? 0} min={0} step={100} evidence="assumed"
                 onChange={(v) => set('tokensPerCall', { ...inputs.tokensPerCall, [k]: v })} />
             ))}
             <h3>Prices per 1 million tokens (USD)</h3>
@@ -74,7 +75,7 @@ export function UseCaseCheck() {
               onPick={(e) =>
                 setInputs((p) =>
                   e
-                    ? { ...p, priceModel: priceKey(e), pricesUsd: { inputPerM: e.inputPerM, cacheReadPerM: e.cacheReadPerM, outputPerM: e.outputPerM } }
+                    ? { ...p, priceModel: priceKey(e), pricesUsd: { inputPerM: e.inputPerM, cacheReadPerM: e.cacheReadPerM, cacheWritePerM: e.cacheWritePerM ?? e.inputPerM, outputPerM: e.outputPerM } }
                     : { ...p, priceModel: undefined },
                 )
               }
@@ -83,10 +84,11 @@ export function UseCaseCheck() {
               [
                 ['inputPerM', 'Input'],
                 ['cacheReadPerM', 'Cached input'],
+                ['cacheWritePerM', 'Cache write'],
                 ['outputPerM', 'Output and reasoning'],
               ] as const
             ).map(([k, label]) => (
-              <NumberField key={k} label={label} unit="USD" value={inputs.pricesUsd[k]} min={0} evidence={inputs.priceModel ? 'practitioner' : 'assumed'}
+              <NumberField key={k} label={label} unit="USD" value={inputs.pricesUsd[k] ?? inputs.pricesUsd.inputPerM} min={0} evidence={inputs.priceModel ? 'practitioner' : 'assumed'}
                 onChange={(v) => setInputs((p) => ({ ...p, priceModel: undefined, pricesUsd: { ...p.pricesUsd, [k]: v } }))} />
             ))}
             <ModelComparison inputs={inputs} />
@@ -153,6 +155,10 @@ function Results({ inputs, r, onCarbon }: { inputs: UseCaseInputs; r: UseCaseRes
             <dt>Prompt-cache hit rate</dt>
             <dd>{pct(r.cacheHitRate)}</dd>
           </div>
+          <div>
+            <dt>Cache cost efficiency</dt>
+            <dd>{r.cacheCostEfficiency === null ? 'n/a' : pct(r.cacheCostEfficiency)}</dd>
+          </div>
         </dl>
         <p className="note">
           The range comes from the uncertain share of tokens in total AI cost ({pct(inputs.tokenShareOfTCA.low)}–
@@ -174,7 +180,8 @@ function Results({ inputs, r, onCarbon }: { inputs: UseCaseInputs; r: UseCaseRes
         <details className="why">
           <summary>Why? How these numbers are calculated</summary>
           <ul>
-            <li><strong>Tokens per task</strong> = calls × (input × input price + cached × cached price + (output + reasoning) × output price) ÷ 1,000,000 × exchange rate.</li>
+            <li><strong>Tokens per task</strong> = calls × (input × input price + cache read × cached price + cache write × cache-write price + (output + reasoning) × output price) ÷ 1,000,000 × exchange rate.</li>
+            <li><strong>Cache hit rate</strong> = cache read ÷ all input tokens. <strong>Cache cost efficiency</strong> = 1 − prompt cost ÷ the same input tokens at the normal input price. 0% is break-even; below 0% the cache costs more than it saves (Tokenomics Foundation Prompt Cache Explainer, 2026, provisional).</li>
             <li><strong>Total AI cost per task</strong> = tokens ÷ token share of total AI cost.</li>
             <li><strong>Per successful outcome</strong> = total AI cost per task ÷ success rate.</li>
             <li><strong>Per task incl. human redo</strong> = total AI cost + (1 − success rate) × human cost.</li>

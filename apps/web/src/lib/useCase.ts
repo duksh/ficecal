@@ -10,6 +10,7 @@ import {
   costPerOutcome,
   blendedCostWithHumanFallback,
   cacheHitRate,
+  cacheCostEfficiency,
   type TokenMix,
   type TokenPrices,
 } from '@ficecal/engine';
@@ -23,9 +24,14 @@ export interface UseCaseInputs {
   /** Share of tasks the AI completes correctly without human rework (0..1). */
   successRate: number;
   callsPerTask: number;
-  tokensPerCall: Required<Pick<TokenMix, 'inputUncached' | 'cacheRead' | 'output' | 'reasoning'>>;
-  /** Provider prices per 1M tokens, in USD. */
-  pricesUsd: Pick<TokenPrices, 'inputPerM' | 'cacheReadPerM' | 'outputPerM'>;
+  /** cacheWrite is optional (older scenario files have none). */
+  tokensPerCall: Required<Pick<TokenMix, 'inputUncached' | 'cacheRead' | 'output' | 'reasoning'>> & Pick<TokenMix, 'cacheWrite'>;
+  /**
+   * Provider prices per 1M tokens, in USD. With no cacheWritePerM, cache
+   * writes are billed at the normal input price (providers with implicit
+   * caching charge no write premium).
+   */
+  pricesUsd: Pick<TokenPrices, 'inputPerM' | 'cacheReadPerM' | 'outputPerM' | 'cacheWritePerM'>;
   /** Token share of total cost of AI, with plausible range. */
   tokenShareOfTCA: { value: number; low: number; high: number };
   /** Local currency per 1 USD. */
@@ -54,6 +60,8 @@ export interface UseCaseResult {
   monthlySaving: Range;
   paybackMonths: { value: number | null; low: number | null; high: number | null };
   cacheHitRate: number;
+  /** 1 − actual prompt cost ÷ uncached-equivalent cost; null with no input tokens. */
+  cacheCostEfficiency: number | null;
   verdict: 'saves' | 'costs-more' | 'marginal';
   actions: Action[];
 }
@@ -66,8 +74,13 @@ export interface Action {
   deltaPerTask?: number;
 }
 
-function tokenCostLocal(i: UseCaseInputs, mix = i.tokensPerCall, calls = i.callsPerTask): number {
-  const usd = tokenCostPerTask({ callsPerTask: calls, routes: [{ share: 1, tokensPerCall: mix, prices: i.pricesUsd }] });
+/** Prices with the cache-write price filled in (normal input price when none is given). */
+export function pricesWithWrite(p: UseCaseInputs['pricesUsd']): TokenPrices {
+  return { ...p, cacheWritePerM: p.cacheWritePerM ?? p.inputPerM };
+}
+
+function tokenCostLocal(i: UseCaseInputs, mix: TokenMix = i.tokensPerCall, calls = i.callsPerTask): number {
+  const usd = tokenCostPerTask({ callsPerTask: calls, routes: [{ share: 1, tokensPerCall: mix, prices: pricesWithWrite(i.pricesUsd) }] });
   return usd * i.fxRate;
 }
 
@@ -118,6 +131,7 @@ export function evaluateUseCase(i: UseCaseInputs): UseCaseResult {
       high: payback(i.setupCost, saving.low),
     },
     cacheHitRate: cacheHitRate(i.tokensPerCall),
+    cacheCostEfficiency: cacheCostEfficiency(i.tokensPerCall, pricesWithWrite(i.pricesUsd)),
     verdict,
     actions: suggestActions(i, tokens, blended.value),
   };
@@ -136,15 +150,31 @@ function suggestActions(i: UseCaseInputs, tokens: number, blended: number): Acti
       i.humanCostPerTask,
     );
 
-  // 1. Raise cache hit rate to 80% (if below): move uncached input to cached.
-  const input = t.inputUncached + t.cacheRead;
+  // 1. Raise cache hit rate to 80% (if below): move uncached input to cached
+  //    reads. Cache writes stay as they are, so this is only offered when the
+  //    uncached input is large enough to reach 80%.
+  const write = t.cacheWrite ?? 0;
+  const input = t.inputUncached + t.cacheRead + write;
   const hit = input > 0 ? t.cacheRead / input : 0;
-  if (input > 0 && hit < 0.8) {
-    const mix = { ...t, cacheRead: input * 0.8, inputUncached: input * 0.2 };
+  if (input > 0 && hit < 0.8 && input * 0.2 - write >= 0) {
+    const mix = { ...t, cacheRead: input * 0.8, inputUncached: input * 0.2 - write };
     actions.push({
       id: 'cache',
       title: `Raise prompt-cache hit rate from ${Math.round(hit * 100)}% to 80%`,
       why: 'Cached input tokens are billed at a fraction of the normal input price. Keep stable instructions and reference text at the start of the prompt so they can be cached.',
+      deltaPerTask: blendedWithTokens(tokenCostLocal(i, mix)) - blended,
+    });
+  }
+
+  // 1b. Cache writes cost more than the reads save (efficiency below 0):
+  //     stop caching that content, i.e. bill those writes as normal input.
+  const eff = cacheCostEfficiency(t, pricesWithWrite(i.pricesUsd));
+  if (write > 0 && eff !== null && eff < 0) {
+    const mix = { ...t, cacheWrite: 0, inputUncached: t.inputUncached + write };
+    actions.push({
+      id: 'cache-write',
+      title: `Your prompt cache loses money (cache cost efficiency ${Math.round(eff * 100)}%)`,
+      why: 'Writing to the cache costs more than normal input, and too little is read back before it expires. Cache only content that is reused within the cache lifetime, or choose a longer lifetime if your provider offers one.',
       deltaPerTask: blendedWithTokens(tokenCostLocal(i, mix)) - blended,
     });
   }
@@ -212,7 +242,7 @@ export const EXAMPLE_INPUTS: UseCaseInputs = {
   successRate: 0.85,
   callsPerTask: 6,
   tokensPerCall: { inputUncached: 1200, cacheRead: 1800, output: 400, reasoning: 800 },
-  pricesUsd: { inputPerM: 3, cacheReadPerM: 0.3, outputPerM: 15 },
+  pricesUsd: { inputPerM: 3, cacheReadPerM: 0.3, cacheWritePerM: 3.75, outputPerM: 15 },
   tokenShareOfTCA: { value: 0.2, low: 0.1, high: 0.25 },
   fxRate: 46,
   currency: 'MUR',

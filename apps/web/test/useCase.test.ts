@@ -54,3 +54,27 @@ describe('action deltas hold non-token costs fixed', () => {
     expect(a.deltaPerTask!).toBeCloseTo(-1.656, 6);
   });
 });
+
+describe('Cache cost efficiency in the Use-Case Check', () => {
+  it('worked example: 54% (no cache writes)', () => {
+    expect(evaluateUseCase(EXAMPLE_INPUTS).cacheCostEfficiency).toBeCloseTo(0.54, 10);
+  });
+  it('heavy writes with few reads → negative efficiency and a "cache loses money" action that saves money', () => {
+    const r = evaluateUseCase({
+      ...EXAMPLE_INPUTS,
+      tokensPerCall: { inputUncached: 200, cacheRead: 100, cacheWrite: 2700, output: 400, reasoning: 800 },
+    });
+    expect(r.cacheCostEfficiency!).toBeLessThan(0);
+    const a = r.actions.find((x) => x.id === 'cache-write');
+    expect(a).toBeDefined();
+    expect(a!.deltaPerTask!).toBeLessThan(0);
+  });
+  it('no cache-write price → writes billed at the normal input price (efficiency stays ≥ 0)', () => {
+    const r = evaluateUseCase({
+      ...EXAMPLE_INPUTS,
+      pricesUsd: { inputPerM: 3, cacheReadPerM: 0.3, outputPerM: 15 },
+      tokensPerCall: { inputUncached: 0, cacheRead: 0, cacheWrite: 3000, output: 400, reasoning: 800 },
+    });
+    expect(r.cacheCostEfficiency).toBeCloseTo(0, 10);
+  });
+});

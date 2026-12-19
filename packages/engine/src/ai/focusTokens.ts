@@ -59,6 +59,38 @@ export function focusCacheHitRate(rows: FocusTokenRow[]): number | null {
   return read / total;
 }
 
+/**
+ * Cache cost efficiency from FOCUS rows (Tokenomics Foundation Cache Explainer,
+ * provisional): 1 − actual input cost ÷ uncached-equivalent input cost.
+ * The normal input price of each model is read from its own Uncached Input
+ * rows (EffectiveCost ÷ ConsumedQuantity), so it reflects what was really
+ * paid. Models with no Uncached Input rows are left out, because their base
+ * price is unknown. Null when no model qualifies.
+ */
+export function focusCacheCostEfficiency(rows: FocusTokenRow[]): number | null {
+  const byModel: Record<string, { cost: number; qty: number; uncCost: number; uncQty: number }> = {};
+  for (const r of tokenUsageRows(rows)) {
+    if (r.SkuPriceDetails?.TokenDirection !== 'Input') continue;
+    const id = r.SkuPriceDetails?.ModelId ?? 'unknown';
+    const a = (byModel[id] ??= { cost: 0, qty: 0, uncCost: 0, uncQty: 0 });
+    const q = r.ConsumedQuantity ?? 0;
+    a.cost += r.EffectiveCost;
+    a.qty += q;
+    if (r.SkuPriceDetails?.TokenCacheAction === 'Uncached') {
+      a.uncCost += r.EffectiveCost;
+      a.uncQty += q;
+    }
+  }
+  let actual = 0;
+  let equivalent = 0;
+  for (const a of Object.values(byModel)) {
+    if (a.uncQty <= 0 || a.uncCost <= 0) continue;
+    actual += a.cost;
+    equivalent += a.qty * (a.uncCost / a.uncQty);
+  }
+  return equivalent > 0 ? 1 - actual / equivalent : null;
+}
+
 /** Input ÷ output tokens, grouped by ModelId. */
 export function inputOutputRatioByModel(rows: FocusTokenRow[]): Record<string, number | null> {
   const acc: Record<string, { i: number; o: number }> = {};
