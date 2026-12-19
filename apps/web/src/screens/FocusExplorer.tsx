@@ -1,21 +1,31 @@
 import { useRef, useState } from 'react';
-import { topN, FOCUS_VERSION, type ContractCommitmentReport, type FocusReport, type SkuPriceReport } from '@ficecal/focus';
+import { topN, FOCUS_VERSION, type BillingPeriodReport, type ContractCommitmentReport, type FocusReport, type InvoiceDetailReport, type SkuPriceReport } from '@ficecal/focus';
 import { analyseFile } from '../lib/focusFile';
 import { ContractsReport } from '../components/ContractsReport';
 import { PricesReport } from '../components/PricesReport';
+import { InvoicesReport } from '../components/InvoicesReport';
+import { BillingPeriodsReport } from '../components/BillingPeriodsReport';
 import { ChecksSection } from '../components/FocusChecks';
 import { OfficialRules } from '../components/OfficialRules';
 import { CostLadder } from '../components/CostLadder';
 import { BarList } from '../components/BarList';
 import { money, pct } from '../lib/format';
 
-const SAMPLES = ['focus-1.5-sample.csv', 'focus-1.5-contract-commitment-sample.csv', 'focus-1.5-sku-price-sample.csv'];
+const SAMPLES = [
+  'focus-1.5-sample.csv',
+  'focus-1.5-contract-commitment-sample.csv',
+  'focus-1.5-sku-price-sample.csv',
+  'focus-1.5-invoice-detail-sample.csv',
+  'focus-1.5-billing-period-sample.csv',
+];
 
 type Status = { kind: 'idle' } | { kind: 'working'; name: string; ratio: number } | { kind: 'error'; message: string };
 interface Loaded {
   usage?: { name: string; report: FocusReport };
   contracts?: { name: string; report: ContractCommitmentReport };
   prices?: { name: string; report: SkuPriceReport };
+  invoices?: { name: string; report: InvoiceDetailReport };
+  periods?: { name: string; report: BillingPeriodReport };
 }
 
 export function FocusExplorer() {
@@ -32,6 +42,8 @@ export function FocusExplorer() {
         const report = await analyseFile(file, (ratio) => setStatus({ kind: 'working', name: file.name, ratio }));
         if (report.dataset === 'cost-and-usage') setLoaded((l) => ({ ...l, usage: { name: file.name, report } }));
         else if (report.dataset === 'contract-commitment') setLoaded((l) => ({ ...l, contracts: { name: file.name, report } }));
+        else if (report.dataset === 'invoice-detail') setLoaded((l) => ({ ...l, invoices: { name: file.name, report } }));
+        else if (report.dataset === 'billing-period') setLoaded((l) => ({ ...l, periods: { name: file.name, report } }));
         else setLoaded((l) => ({ ...l, prices: { name: file.name, report } }));
         setStatus({ kind: 'idle' });
       } catch (e) {
@@ -82,9 +94,10 @@ export function FocusExplorer() {
       >
         <h2>1. Choose a FOCUS file</h2>
         <p>
-          Drag a CSV or Parquet file here, or several at once. FiceCal reads all three FOCUS datasets: <strong>Cost and Usage</strong>, <strong>Contract
-          Commitment</strong> and <strong>SKU Price</strong>. Load them together to see how far each commitment is fulfilled and whether you were
-          charged the prices on your price list.
+          Drag a CSV or Parquet file here, or several at once. FiceCal reads all five FOCUS datasets: <strong>Cost and Usage</strong>, <strong>Contract
+          Commitment</strong>, <strong>SKU Price</strong>, <strong>Invoice Detail</strong> and <strong>Billing Period</strong>. Load them together
+          to see how far each commitment is fulfilled, whether you were charged the prices on your price list, whether each invoice matches the
+          usage behind it, and which costs are final.
         </p>
         <p className="dz-actions">
           <input id="fx-file" ref={input} className="visually-hidden" type="file" accept=".csv,text/csv,.parquet" multiple
@@ -104,7 +117,7 @@ export function FocusExplorer() {
             <li><strong>Azure:</strong> in Cost Management, create a FOCUS cost export and download the CSV.</li>
           </ul>
           <p className="note">
-            For contracts and price lists, export the FOCUS Contract Commitment and SKU Price datasets where your provider offers them.
+            For contracts, price lists, invoices and billing periods, export the matching FOCUS datasets where your provider offers them.
             The sample files are <strong>synthetic</strong>: they use the made-up provider names from the FOCUS specification (Aura Web, Solora AI) and invented prices.
           </p>
         </details>
@@ -122,7 +135,7 @@ export function FocusExplorer() {
             {status.message}
           </div>
         )}
-        {(loaded.usage || loaded.contracts || loaded.prices) && (
+        {(loaded.usage || loaded.contracts || loaded.prices || loaded.invoices || loaded.periods) && (
           <div className="panel loaded-files">
             <h2 className="visually-hidden">Loaded files</h2>
             <ul>
@@ -144,12 +157,28 @@ export function FocusExplorer() {
                   <button type="button" className="link" onClick={() => setLoaded((l) => ({ ...l, prices: undefined }))}>Remove</button>
                 </li>
               )}
+              {loaded.invoices && (
+                <li>
+                  <strong>Invoice Detail:</strong> {loaded.invoices.name}{' '}
+                  <button type="button" className="link" onClick={() => setLoaded((l) => ({ ...l, invoices: undefined }))}>Remove</button>
+                </li>
+              )}
+              {loaded.periods && (
+                <li>
+                  <strong>Billing Period:</strong> {loaded.periods.name}{' '}
+                  <button type="button" className="link" onClick={() => setLoaded((l) => ({ ...l, periods: undefined }))}>Remove</button>
+                </li>
+              )}
             </ul>
           </div>
         )}
         {loaded.usage && <Report name={loaded.usage.name} report={loaded.usage.report} />}
         {loaded.contracts && <ContractsReport name={loaded.contracts.name} report={loaded.contracts.report} usage={loaded.usage?.report} />}
         {loaded.prices && <PricesReport name={loaded.prices.name} report={loaded.prices.report} usage={loaded.usage} />}
+        {loaded.invoices && <InvoicesReport name={loaded.invoices.name} report={loaded.invoices.report} usage={loaded.usage} />}
+        {loaded.periods && (
+          <BillingPeriodsReport name={loaded.periods.name} report={loaded.periods.report} usage={loaded.usage} invoices={loaded.invoices} />
+        )}
       </div>
     </section>
   );

@@ -9,8 +9,8 @@
  *   git clone --depth 1 https://github.com/finopsfoundation/focus_validator.git
  *   node scripts/gen-focus-rules.mjs <FOCUS_Spec dir> <focus_validator dir> <out dir>
  *
- * Keeps only Active rules reachable from the Cost and Usage and Contract
- * Commitment dataset roots (the two datasets FiceCal reads that have rules),
+ * Keeps only Active rules reachable from the dataset roots (Cost and Usage,
+ * Contract Commitment, Invoice Detail, Billing Period; SKU Price has none),
  * and only the fields the checker needs. Rule text (MustSatisfy) is unmodified
  * (CC BY 4.0).
  */
@@ -48,7 +48,7 @@ const empty = (o) => !o || Object.keys(o).length === 0;
 
 const rules = {};
 const roots = {};
-for (const name of ['CostAndUsage', 'ContractCommitment']) {
+for (const name of ['CostAndUsage', 'ContractCommitment', 'InvoiceDetail', 'BillingPeriod']) {
   const root = datasets[name].ModelRules[0];
   roots[name] = root;
   const stack = [root];
@@ -80,7 +80,7 @@ for (const name of ['CostAndUsage', 'ContractCommitment']) {
 const header = {
   source: `FOCUS Specification v1.5 requirements model, ModelVersion ${details.ModelVersion ?? '1.5'} (github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS_Spec, tag v1.5, commit 09d09ab, specification/requirements_model/releases/1.5)`,
   license:
-    'CC-BY-4.0. Copyright (c) Joint Development Foundation Projects, LLC, FOCUS Series and its contributors. Active rules reachable from the Cost and Usage and Contract Commitment datasets; rule text unmodified, fields reduced.',
+    'CC-BY-4.0. Copyright (c) Joint Development Foundation Projects, LLC, FOCUS Series and its contributors. Active rules reachable from the Cost and Usage, Contract Commitment, Invoice Detail and Billing Period datasets; rule text unmodified, fields reduced.',
   retrieved: '2026-12-19',
 };
 const model = {

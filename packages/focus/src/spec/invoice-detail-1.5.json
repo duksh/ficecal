@@ -1,0 +1,241 @@
+{
+ "source": "FOCUS Specification v1.5, Invoice Detail dataset (github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS_Spec, tag v1.5, commit 09d09ab)",
+ "license": "CC-BY-4.0. Copyright (c) Joint Development Foundation Projects, LLC, FOCUS Series and its contributors. Extracted unmodified apart from removing Markdown links.",
+ "retrieved": "2026-12-19",
+ "focusVersion": "1.5",
+ "dataset": "Invoice Detail",
+ "columns": [
+  {
+   "id": "BilledCost",
+   "displayName": "Billed Cost",
+   "description": "Cost of a charge as invoiced by the invoice issuer in a given billing period.",
+   "columnType": "Metric",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "Decimal",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "BillingAccountId",
+   "displayName": "Billing Account ID",
+   "description": "The identifier assigned to a billing account by the invoice issuer.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "BillingCurrency",
+   "displayName": "Billing Currency",
+   "description": "Represents the currency that a charge was billed in.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "BillingPeriodEnd",
+   "displayName": "Billing Period End",
+   "description": "The exclusive end bound of a billing period.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "Date/Time",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "BillingPeriodStart",
+   "displayName": "Billing Period Start",
+   "description": "The inclusive start bound of a billing period.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "Date/Time",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "ChargeCategory",
+   "displayName": "Charge Category",
+   "description": "Represents the highest-level classification of a charge based on the nature of how it is billed.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.4",
+   "allowedValues": [
+    "Usage",
+    "Purchase",
+    "Tax",
+    "Credit",
+    "Adjustment"
+   ]
+  },
+  {
+   "id": "InvoiceDetailCreated",
+   "displayName": "Invoice Detail Created",
+   "description": "The timestamp when the Invoice Detail record was first created.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "Date/Time",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "InvoiceDetailDescription",
+   "displayName": "Invoice Detail Description",
+   "description": "The invoice-issuer-provided description of an invoice line item.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "InvoiceDetailGrain",
+   "displayName": "Invoice Detail Grain",
+   "description": "The set of key-value pairs that defines the granularity of the invoice line item.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": true,
+   "dataType": "JSON",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "InvoiceDetailId",
+   "displayName": "Invoice Detail ID",
+   "description": "The invoice-issuer-assigned identifier for an Invoice Detail record encapsulating charges in the corresponding billing period for a given billing account.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "InvoiceDetailLastUpdated",
+   "displayName": "Invoice Detail Last Updated",
+   "description": "The timestamp when the Invoice Detail record was last updated.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "Date/Time",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "InvoiceId",
+   "displayName": "Invoice ID",
+   "description": "The invoice-issuer-assigned identifier for an invoice encapsulating charges in the corresponding billing period for a given billing account.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "InvoiceIssueDate",
+   "displayName": "Invoice Issue Date",
+   "description": "The date the invoice was issued by the invoice issuer.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": true,
+   "dataType": "Date/Time",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "InvoiceIssueStatus",
+   "displayName": "Invoice Issue Status",
+   "description": "The publication state of the invoice and the reliability of its associated delivered data, indicating if it is provisional (\"Open\"), issued (\"Issued\"), or voided (\"Voided\").",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.4",
+   "allowedValues": [
+    "Open",
+    "Issued",
+    "Voided"
+   ]
+  },
+  {
+   "id": "InvoiceIssuerName",
+   "displayName": "Invoice Issuer Name",
+   "description": "The name of the entity responsible for invoicing for the resources or services consumed.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "PaymentCurrency",
+   "displayName": "Payment Currency",
+   "description": "The currency in which the invoice is paid.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "PaymentCurrencyBilledCost",
+   "displayName": "Payment Currency Billed Cost",
+   "description": "The Billed Cost as expressed in Payment Currency.",
+   "columnType": "Metric",
+   "featureLevel": "Conditional",
+   "allowsNulls": false,
+   "dataType": "Decimal",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "PaymentCurrencyInvoiceDetailId",
+   "displayName": "Payment Currency Invoice Detail ID",
+   "description": "The identifier linking a granular record to the specific Invoice Detail record where its Payment Currency Billed Cost is represented or aggregated.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "PaymentDueDate",
+   "displayName": "Payment Due Date",
+   "description": "The date by which the payment for an invoice is expected to be received by the invoice issuer.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": true,
+   "dataType": "Date/Time",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "PaymentTerms",
+   "displayName": "Payment Terms",
+   "description": "The terms (typically focused on timeframe) by which the invoice issuer expects to receive payment for an invoice.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "PurchaseOrderNumber",
+   "displayName": "Purchase Order Number",
+   "description": "The unique customer-issued identifier for tracking the lifecycle of a purchase.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "ReferenceInvoiceId",
+   "displayName": "Reference Invoice ID",
+   "description": "The invoice-issuer-assigned identifier for an invoice that affects charges as stated on a previous invoice.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.4"
+  }
+ ]
+}

@@ -12,6 +12,10 @@ import { ContractCommitmentAnalyser } from './contractAnalyser';
 import { SkuPriceAnalyser, type PriceObservation, type SkuPriceReport } from './skuPrices';
 import { RuleChecker } from './rules';
 import type { ConformanceReport } from './conformance';
+import type { InvoiceDetailReport, UsageInvoiceTotal } from './invoices';
+import type { BillingPeriodReport, UsagePeriodTotal } from './billingPeriods';
+import { InvoiceDetailAnalyser } from './invoiceAnalyser';
+import { BillingPeriodAnalyser } from './billingPeriodAnalyser';
 
 export interface TokenSummary {
   tokenRows: number;
@@ -41,12 +45,16 @@ export interface FocusReport {
   priceObservations: PriceObservation[];
   /** True when the file had too many distinct prices to keep them all. */
   priceObservationsTruncated: boolean;
+  /** BilledCost per invoice (for reconciling with an Invoice Detail file). */
+  billedByInvoice: UsageInvoiceTotal[];
+  /** BilledCost per billing period (for a Billing Period file). */
+  billedByPeriod: UsagePeriodTotal[];
   /** Results against the official FOCUS 1.5 requirements model. */
   conformance: ConformanceReport;
 }
 
 /** A report for whichever FOCUS dataset a file holds. */
-export type FocusAnyReport = FocusReport | ContractCommitmentReport | SkuPriceReport;
+export type FocusAnyReport = FocusReport | ContractCommitmentReport | SkuPriceReport | InvoiceDetailReport | BillingPeriodReport;
 
 /** Every FOCUS dataset FiceCal reads. */
 export type { DatasetId };
@@ -108,6 +116,8 @@ export class FocusAnalyser {
       lastChargePeriodEnd: this.aggregator!.lastChargePeriodEnd,
       priceObservations: this.aggregator!.priceObservations(),
       priceObservationsTruncated: this.aggregator!.priceObservationsTruncated,
+      billedByInvoice: Object.values(this.aggregator!.billedByInvoice),
+      billedByPeriod: Object.values(this.aggregator!.billedByPeriod),
       conformance: this.rules!.finish(),
     };
   }
@@ -155,7 +165,8 @@ export async function analyseFocusBlob(blob: Blob, onProgress?: (charsRead: numb
 
 /**
  * Reads the header first, then hands every record to the analyser for that
- * FOCUS dataset (Cost and Usage, Contract Commitment, SKU Price).
+ * FOCUS dataset (Cost and Usage, Contract Commitment, SKU Price, Invoice
+ * Detail, Billing Period).
  */
 export class FocusDatasetRouter {
   private parser = new CsvParser((r) => this.addRecord(r));
@@ -170,6 +181,8 @@ export class FocusDatasetRouter {
       const ds = detectDataset(r);
       if (ds === 'contract-commitment') this.target = new ContractCommitmentAnalyser();
       else if (ds === 'sku-price') this.target = new SkuPriceAnalyser();
+      else if (ds === 'invoice-detail') this.target = new InvoiceDetailAnalyser();
+      else if (ds === 'billing-period') this.target = new BillingPeriodAnalyser();
       else this.target = new FocusAnalyser();
     }
     this.target.addRecord(r);

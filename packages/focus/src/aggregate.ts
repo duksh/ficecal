@@ -2,6 +2,8 @@
  * Streaming aggregation of FOCUS 1.5 Cost and Usage rows.
  * Amounts are kept separate per BillingCurrency: adding USD to EUR is wrong.
  */
+import type { UsageInvoiceTotal } from './invoices';
+import type { UsagePeriodTotal } from './billingPeriods';
 import { parseNumber } from './validate';
 import { addContractApplied, type AppliedTotals } from './contracts';
 import type { PriceObservation } from './skuPrices';
@@ -69,6 +71,10 @@ export class FocusAggregator {
   readonly contractApplied: Record<string, AppliedTotals> = {};
   /** Latest ChargePeriodEnd seen: how far the usage data runs. */
   lastChargePeriodEnd: string | null = null;
+  /** BilledCost per invoice issuer, InvoiceId and currency (InvoiceId '' = not yet invoiced). */
+  readonly billedByInvoice: Record<string, UsageInvoiceTotal> = {};
+  /** BilledCost per invoice issuer, billing period and currency. */
+  readonly billedByPeriod: Record<string, UsagePeriodTotal> = {};
   priceObservationsTruncated = false;
   private prices = new Map<string, PriceObservation>();
   private idx: Record<string, number> = {};
@@ -119,6 +125,17 @@ export class FocusAggregator {
     const m = (s.byMonth[month] ??= { EffectiveCost: 0, BilledCost: 0 });
     m.EffectiveCost += eff;
     m.BilledCost += billed;
+    const issuer = g('InvoiceIssuerName');
+    const invoiceId = g('InvoiceId');
+    const ik = `${issuer}\u0000${invoiceId}\u0000${currency}`;
+    const it = (this.billedByInvoice[ik] ??= { issuer, invoiceId, currency, billed: 0, rows: 0 });
+    it.billed += billed;
+    it.rows++;
+    const periodStart = g('BillingPeriodStart');
+    const pk = `${issuer}\u0000${periodStart}\u0000${currency}`;
+    const pt = (this.billedByPeriod[pk] ??= { issuer, periodStart, periodEnd: g('BillingPeriodEnd'), currency, billed: 0, rows: 0 });
+    pt.billed += billed;
+    pt.rows++;
     if (this.idx.ContractApplied !== undefined) addContractApplied(this.contractApplied, g('ContractApplied'), currency);
     const cpe = g('ChargePeriodEnd');
     if (cpe && (this.lastChargePeriodEnd === null || cpe > this.lastChargePeriodEnd)) this.lastChargePeriodEnd = cpe;
