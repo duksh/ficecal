@@ -41,7 +41,7 @@ export function compareModels(i: UseCaseInputs): { entry: PriceEntry; perTask: n
     .map((p) => {
       const usd = tokenCostPerTask({
         callsPerTask: i.callsPerTask,
-        routes: [{ share: 1, tokensPerCall: i.tokensPerCall, prices: { inputPerM: p.inputPerM, cacheReadPerM: p.cacheReadPerM, outputPerM: p.outputPerM } }],
+        routes: [{ share: 1, tokensPerCall: i.tokensPerCall, prices: { inputPerM: p.inputPerM, cacheReadPerM: p.cacheReadPerM, cacheWritePerM: p.cacheWritePerM ?? p.inputPerM, outputPerM: p.outputPerM } }],
       });
       const perTask = usd * i.fxRate;
       return { entry: p, perTask, perMonth: perTask * i.tasksPerMonth };

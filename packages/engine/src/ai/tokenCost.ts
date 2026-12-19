@@ -55,6 +55,33 @@ export function cacheHitRate(t: TokenMix): number {
   return input > 0 ? t.cacheRead / input : 0;
 }
 
+/**
+ * Prompt cost of one call if NO caching were used: every input token
+ * (uncached, cache read and cache write) at the normal input price.
+ * Tokenomics Foundation, "AI Tokenomics Prompt Cache Explainer" (RC1, 2026, provisional).
+ */
+export function uncachedEquivalentPromptCost(t: TokenMix, p: TokenPrices): number {
+  return ((t.inputUncached + t.cacheRead + (t.cacheWrite ?? 0)) * p.inputPerM) / M;
+}
+
+/** Actual prompt (input-side) cost of one call: uncached + cache read + cache write. */
+export function promptCost(t: TokenMix, p: TokenPrices): number {
+  const cw = t.cacheWrite ?? 0;
+  if (cw > 0 && p.cacheWritePerM === undefined) throw new Error('cacheWrite tokens given but no cacheWritePerM price');
+  return (t.inputUncached * p.inputPerM + t.cacheRead * p.cacheReadPerM + cw * (p.cacheWritePerM ?? 0)) / M;
+}
+
+/**
+ * Cache cost efficiency = 1 − actual prompt cost ÷ uncached-equivalent cost
+ * (Tokenomics Foundation Cache Explainer, provisional). 0 = break-even,
+ * positive = caching saves money, NEGATIVE = cache writes cost more than the
+ * reads save. A high hit rate alone cannot show this. Null when there is no input.
+ */
+export function cacheCostEfficiency(t: TokenMix, p: TokenPrices): number | null {
+  const base = uncachedEquivalentPromptCost(t, p);
+  return base > 0 ? 1 - promptCost(t, p) / base : null;
+}
+
 /** One route in a model-routing mix (e.g. 70% small model, 30% frontier). */
 export interface Route {
   share: number;

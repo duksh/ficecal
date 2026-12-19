@@ -85,7 +85,13 @@ cost/call = (in_uncached·p_in + cache_read·p_read + cache_write·p_write
              + output·p_out + reasoning·p_reason) / 1e6
 cost/task = callsPerTask × Σ_routes share_r × cost/call_r        (Σ share_r = 1)
 cache hit rate = cache_read / (in_uncached + cache_read + cache_write)
+prompt cost            = (in_uncached·p_in + cache_read·p_read + cache_write·p_write) / 1e6
+uncached-equivalent    = (in_uncached + cache_read + cache_write) · p_in / 1e6
+cache cost efficiency  = 1 − prompt cost / uncached-equivalent          (null if no input)
 ```
+
+- **Cache cost efficiency** comes from the Tokenomics Foundation *AI Tokenomics Prompt Cache Explainer* (Release Candidate 1, 2026, *provisional*). 0 is break-even. A negative value means cache writes (billed at a premium, e.g. 1.25× input for a 5-minute cache on Anthropic) cost more than the cheap reads save. A high hit rate alone cannot reveal this.
+- In the Use-Case Check, a missing cache-write price means writes are billed at the normal input price (providers with implicit caching charge no write premium). When efficiency is below 0 the check suggests a "cache loses money" action, costed by moving the writes back to normal input.
 
 - Token types follow FOCUS 1.5 `SkuPriceDetails.TokenDirection` (Input, Output) and `TokenCacheAction` (Read, Write, Uncached, Other).
 - Reasoning tokens default to the output price but are tracked separately, because users never see them.
@@ -127,11 +133,12 @@ These metrics filter to rows where:
 |---|---|
 | Effective cost per 1M tokens | `SUM(EffectiveCost) × 1e6 / SUM(ConsumedQuantity)` |
 | Cache hit rate | Read ÷ all Input tokens |
+| Cache cost efficiency | 1 − Σ input `EffectiveCost` ÷ Σ (input tokens × that model's Uncached input unit cost); models with no Uncached input rows are skipped |
 | Input-to-output ratio | Input ÷ Output tokens, by `ModelId` |
 
 **Price catalogue (M6).** `packages/data/model-prices.json` holds list prices per 1M tokens, copied by hand from each provider's official pricing page, each with `asOf` and `source`. It holds list prices only: no batch, priority or negotiated discounts. On 2026-12-19 it covers Anthropic (Claude API, direct) and Google Cloud (Vertex AI, Gemini, global endpoint, standard tier). OpenAI pricing could not be retrieved from the build environment and is listed under `notIncluded`. In the Use-Case Check the user can fill prices from the catalogue. The evidence label then becomes *practitioner*, and any entry older than 60 days shows a warning. A comparison table gives the token cost per task on every catalogue model with the user's token mix. It warns that tokenizers differ: Anthropic notes that Claude 4.7 and later produce about 30% more tokens for the same text. For that reason FiceCal compares cost per task, not price per token.
 
-*Tests:* `tokenCost.test.ts` (7), `focusTokens.test.ts` (4), `apps/web/test/prices.test.ts` (3).
+*Tests:* `tokenCost.test.ts` (10), `focusTokens.test.ts` (6), `apps/web/test/useCase.test.ts` (cache cost efficiency: 3), `apps/web/test/prices.test.ts` (3).
 
 **Open items (Phase 1):**
 

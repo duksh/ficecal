@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { effectiveCostPerMillionTokens, focusCacheHitRate, inputOutputRatioByModel, type FocusTokenRow } from '../src';
+import { effectiveCostPerMillionTokens, focusCacheHitRate, focusCacheCostEfficiency, inputOutputRatioByModel, type FocusTokenRow } from '../src';
 
 const base = { ChargeCategory: 'Usage', ServiceCategory: 'AI and Machine Learning', ConsumedUnit: 'Tokens' };
 const rows: FocusTokenRow[] = [
@@ -23,5 +23,11 @@ describe('FOCUS 1.5 token metrics', () => {
   });
   it('returns null with no token rows', () => {
     expect(effectiveCostPerMillionTokens([])).toBeNull();
+  });
+  it('cache cost efficiency = 1 − 3.3 / (2e6 × $3/1M) = 45%', () => {
+    expect(focusCacheCostEfficiency(rows)).toBeCloseTo(1 - 3.3 / 6, 10);
+  });
+  it('cache cost efficiency is null without Uncached input rows (base price unknown)', () => {
+    expect(focusCacheCostEfficiency(rows.filter((r) => r.SkuPriceDetails?.TokenCacheAction !== 'Uncached'))).toBeNull();
   });
 });
