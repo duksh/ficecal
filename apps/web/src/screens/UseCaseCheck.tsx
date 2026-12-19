@@ -4,6 +4,8 @@ import { NumberField } from '../components/NumberField';
 import { EvidenceChip } from '../components/EvidenceChip';
 import { CostLadder } from '../components/CostLadder';
 import { CarbonPanel } from '../components/CarbonPanel';
+import { PricePicker, ModelComparison } from '../components/PricePicker';
+import { priceKey } from '../lib/prices';
 import { EXAMPLE_INPUTS, evaluateUseCase, InputError, type UseCaseInputs, type UseCaseResult } from '../lib/useCase';
 import { money, months, pct } from '../lib/format';
 
@@ -48,7 +50,7 @@ export function UseCaseCheck() {
           <details className="expert">
             <summary>Expert mode: tokens, prices and assumptions</summary>
             <p className="note">
-              Prices below are <strong>illustrative</strong>, not a quote. Replace them with your provider's current price list.
+              The example prices are <strong>illustrative</strong>, not a quote. Pick a model from the dated catalogue or type your provider's current prices.
               Token types follow FOCUS 1.5 (TokenDirection, TokenCacheAction).
             </p>
             <h3>Agent behaviour</h3>
@@ -67,6 +69,16 @@ export function UseCaseCheck() {
                 onChange={(v) => set('tokensPerCall', { ...inputs.tokensPerCall, [k]: v })} />
             ))}
             <h3>Prices per 1 million tokens (USD)</h3>
+            <PricePicker
+              inputs={inputs}
+              onPick={(e) =>
+                setInputs((p) =>
+                  e
+                    ? { ...p, priceModel: priceKey(e), pricesUsd: { inputPerM: e.inputPerM, cacheReadPerM: e.cacheReadPerM, outputPerM: e.outputPerM } }
+                    : { ...p, priceModel: undefined },
+                )
+              }
+            />
             {(
               [
                 ['inputPerM', 'Input'],
@@ -74,9 +86,10 @@ export function UseCaseCheck() {
                 ['outputPerM', 'Output and reasoning'],
               ] as const
             ).map(([k, label]) => (
-              <NumberField key={k} label={label} unit="USD" value={inputs.pricesUsd[k]} min={0} evidence="assumed"
-                onChange={(v) => set('pricesUsd', { ...inputs.pricesUsd, [k]: v })} />
+              <NumberField key={k} label={label} unit="USD" value={inputs.pricesUsd[k]} min={0} evidence={inputs.priceModel ? 'practitioner' : 'assumed'}
+                onChange={(v) => setInputs((p) => ({ ...p, priceModel: undefined, pricesUsd: { ...p.pricesUsd, [k]: v } }))} />
             ))}
+            <ModelComparison inputs={inputs} />
             <h3>Money and total cost of AI</h3>
             <div className="field">
               <label htmlFor="uc-cur">Currency</label>

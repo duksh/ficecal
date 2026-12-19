@@ -129,7 +129,9 @@ These metrics filter to rows where:
 | Cache hit rate | Read ÷ all Input tokens |
 | Input-to-output ratio | Input ÷ Output tokens, by `ModelId` |
 
-*Tests:* `tokenCost.test.ts` (7), `focusTokens.test.ts` (4).
+**Price catalogue (M6).** `packages/data/model-prices.json` holds list prices per 1M tokens, copied by hand from each provider's official pricing page, each with `asOf` and `source`. It holds list prices only: no batch, priority or negotiated discounts. On 2026-12-19 it covers Anthropic (Claude API, direct) and Google Cloud (Vertex AI, Gemini, global endpoint, standard tier). OpenAI pricing could not be retrieved from the build environment and is listed under `notIncluded`. In the Use-Case Check the user can fill prices from the catalogue. The evidence label then becomes *practitioner*, and any entry older than 60 days shows a warning. A comparison table gives the token cost per task on every catalogue model with the user's token mix. It warns that tokenizers differ: Anthropic notes that Claude 4.7 and later produce about 30% more tokens for the same text. For that reason FiceCal compares cost per task, not price per token.
+
+*Tests:* `tokenCost.test.ts` (7), `focusTokens.test.ts` (4), `apps/web/test/prices.test.ts` (3).
 
 **Open items (Phase 1):**
 

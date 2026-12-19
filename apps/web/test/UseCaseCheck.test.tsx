@@ -45,4 +45,13 @@ describe('<UseCaseCheck />', () => {
     expect(screen.getByRole('figure', { name: /lowest-carbon regions and yours/ })).toBeTruthy();
     expect(screen.getByText(/would cut this by/)).toBeTruthy();
   });
+
+  it('fills prices from the dated catalogue and shows the source date', async () => {
+    render(<UseCaseCheck />);
+    await userEvent.selectOptions(screen.getByLabelText(/Fill prices from the catalogue/), 'Anthropic|Claude Sonnet 5.5');
+    expect((screen.getByLabelText(/^Output and reasoning/) as HTMLInputElement).value).toBe('10');
+    expect(screen.getByText(/checked on 2026-12-19/)).toBeTruthy();
+    await userEvent.clear(screen.getByLabelText(/^Input(?! tokens)/));
+    expect((screen.getByLabelText(/Fill prices from the catalogue/) as HTMLSelectElement).value).toBe('');
+  });
 });
