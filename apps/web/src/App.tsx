@@ -5,6 +5,7 @@ import { Learn } from './screens/Learn';
 import { ComingSoon } from './screens/ComingSoon';
 import { FocusExplorer } from './screens/FocusExplorer';
 import { InvestmentCase } from './screens/InvestmentCase';
+import { ModelLab } from './screens/ModelLab';
 
 export type Route = 'home' | 'use-case' | 'focus' | 'investment' | 'lab' | 'learn';
 
@@ -57,7 +58,7 @@ export function App() {
         {route === 'use-case' && <UseCaseCheck />}
         {route === 'focus' && <FocusExplorer />}
         {route === 'investment' && <InvestmentCase />}
-        {route === 'lab' && <ComingSoon title="Model Lab" text="For researchers and expert reviewers: the assumption register, sensitivity charts, and loading saved scenario files to reproduce any result." />}
+        {route === 'lab' && <ModelLab />}
         {route === 'learn' && <Learn />}
       </main>
       <footer className="site-foot">

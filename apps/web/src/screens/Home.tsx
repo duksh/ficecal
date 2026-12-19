@@ -31,10 +31,10 @@ export function Home() {
           </a>
         </li>
         <li>
-          <a className="card soon" href="#/lab">
+          <a className="card" href="#/lab">
             <h2>Can I check and reproduce the model?</h2>
-            <p>Assumptions, sensitivity and saved scenarios.</p>
-            <span className="card-for">For researchers and expert reviewers · coming soon</span>
+            <p>Which assumptions matter most, how sure each result is (Monte Carlo), and reproducing saved scenarios.</p>
+            <span className="card-for">For researchers and expert reviewers</span>
           </a>
         </li>
       </ul>

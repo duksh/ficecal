@@ -108,7 +108,7 @@ button { font: inherit; padding: .5rem 1rem; border-radius: 6px; border: 1px sol
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 button.secondary { background: var(--panel); color: var(--accent); }
 progress { display: block; width: 100%; margin-top: .5rem; }
-select { font: inherit; padding: .4rem; }
+select { font: inherit; padding: .4rem; max-width: 100%; }
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
 @media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } }
 .barlist figcaption { font-weight: 700; margin-bottom: .5rem; }
@@ -141,3 +141,25 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .tooltip { position: absolute; top: .5rem; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: .4rem .6rem; font-size: .8rem; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,.08); white-space: nowrap; }
 .table-scroll { overflow-x: auto; }
 table.data tr.strong th, table.data tr.strong td { font-weight: 700; }
+
+/* Model Lab */
+.ok-note { color: var(--good); font-weight: 600; }
+.swatch { display: inline-block; width: 14px; height: 10px; border-radius: 2px; vertical-align: middle; }
+.t-low { background: #f47230; }
+.t-high { background: #257de0; }
+.swatch.t-base { width: 2px; height: 14px; background: var(--ink); }
+.tornado figcaption, .histogram figcaption { font-weight: 700; margin-bottom: .5rem; }
+.tornado ol { list-style: none; margin: 0; padding: 0; }
+.tornado ol li { display: grid; grid-template-columns: minmax(10rem, 16rem) 1fr minmax(8rem, auto); gap: .75rem; align-items: center; margin-bottom: .5rem; font-size: .9rem; }
+.t-label .range { display: block; }
+.t-track { position: relative; height: 1.1rem; background: var(--bg); border-radius: 4px; }
+.t-bar { position: absolute; top: 2px; bottom: 2px; border-radius: 3px; }
+.t-base-line { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); }
+.t-values { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+@media (max-width: 640px) { .tornado ol li { grid-template-columns: 1fr; gap: .2rem; } .t-values { text-align: left; } }
+.h-plot { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 140px; border-bottom: 1px solid #8a9099; margin-top: 1.5rem; }
+.h-bar { flex: 1; background: #b6d5f8; border-radius: 3px 3px 0 0; min-height: 1px; }
+.h-bar.above { background: #257de0; }
+.h-mark { position: absolute; top: -1.2rem; bottom: 0; border-left: 1px dashed var(--ink); }
+.h-mark span { position: absolute; top: 0; left: 3px; font-size: .75rem; font-weight: 600; }
+.h-axis { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
