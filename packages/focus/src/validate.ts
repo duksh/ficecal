@@ -5,7 +5,7 @@
  * This is a practical subset of the official requirements model, not a
  * certification. It states what it checked, so a user can judge.
  */
-import { COLUMN_BY_ID, COST_AND_USAGE_COLUMNS, isCustomColumn, type FeatureLevel, type FocusColumn } from './spec';
+import { DATASETS, isCustomColumn, type FeatureLevel, type FocusColumn, type FocusDataset } from './spec';
 
 export type Severity = 'error' | 'warning' | 'info';
 
@@ -29,9 +29,10 @@ const LEGACY: Record<string, string> = {
 };
 
 const levels = (): Record<FeatureLevel, string[]> => ({ Mandatory: [], Recommended: [], Conditional: [] });
-const LOWER = new Map(COST_AND_USAGE_COLUMNS.map((c) => [c.id.toLowerCase(), c.id]));
+const CU = DATASETS['cost-and-usage'];
 
-export function checkHeader(header: string[]): HeaderReport {
+export function checkHeader(header: string[], dataset: FocusDataset = CU): HeaderReport {
+  const LOWER = new Map(dataset.columns.map((c) => [c.id.toLowerCase(), c.id]));
   const names = header.map((h) => h.trim());
   const seen = new Set<string>();
   const duplicates: string[] = [];
@@ -41,10 +42,10 @@ export function checkHeader(header: string[]): HeaderReport {
   }
   const present = levels();
   const missing = levels();
-  for (const c of COST_AND_USAGE_COLUMNS) (seen.has(c.id) ? present : missing)[c.featureLevel].push(c.id);
+  for (const c of dataset.columns) (seen.has(c.id) ? present : missing)[c.featureLevel].push(c.id);
   const custom = names.filter(isCustomColumn);
   const unknown = names
-    .filter((n) => !COLUMN_BY_ID.has(n) && !isCustomColumn(n))
+    .filter((n) => !dataset.byId.has(n) && !isCustomColumn(n))
     .map((name) => {
       const legacy = LEGACY[name];
       const cased = LOWER.get(name.toLowerCase());
@@ -54,7 +55,7 @@ export function checkHeader(header: string[]): HeaderReport {
           ? `Older FOCUS column: ${legacy}.`
           : cased
             ? `Did you mean ${cased}? FOCUS column names are case-sensitive.`
-            : 'Not a FOCUS 1.5 column. Provider-specific columns must start with "x_".',
+            : `Not a FOCUS 1.5 ${dataset.name} column. Provider-specific columns must start with "x_".`,
       };
     });
   return { columnCount: names.length, present, missing, custom, unknown, duplicates };
@@ -86,9 +87,9 @@ export class RowValidator {
   private readonly cols: { index: number; col: FocusColumn }[];
   private readonly categoryIndex: number;
 
-  constructor(header: string[]) {
+  constructor(header: string[], dataset: FocusDataset = CU) {
     this.cols = header
-      .map((h, index) => ({ index, col: COLUMN_BY_ID.get(h.trim()) }))
+      .map((h, index) => ({ index, col: dataset.byId.get(h.trim()) }))
       .filter((x): x is { index: number; col: FocusColumn } => !!x.col);
     this.categoryIndex = header.findIndex((h) => h.trim() === 'ServiceCategory');
   }

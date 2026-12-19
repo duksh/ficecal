@@ -1,40 +1,55 @@
 import { useRef, useState } from 'react';
-import { topN, FOCUS_VERSION, type FocusReport } from '@ficecal/focus';
+import { topN, FOCUS_VERSION, type ContractCommitmentReport, type FocusReport } from '@ficecal/focus';
 import { analyseFile } from '../lib/focusFile';
+import { ContractsReport } from '../components/ContractsReport';
+import { ChecksSection } from '../components/FocusChecks';
 import { CostLadder } from '../components/CostLadder';
 import { BarList } from '../components/BarList';
 import { money, pct } from '../lib/format';
 
-const SAMPLE_URL = `${import.meta.env.BASE_URL}samples/focus-1.5-sample.csv`;
+const SAMPLES = ['focus-1.5-sample.csv', 'focus-1.5-contract-commitment-sample.csv'];
 
-type State =
-  | { kind: 'idle' }
-  | { kind: 'working'; name: string; ratio: number }
-  | { kind: 'done'; name: string; report: FocusReport }
-  | { kind: 'error'; message: string };
+type Status = { kind: 'idle' } | { kind: 'working'; name: string; ratio: number } | { kind: 'error'; message: string };
+interface Loaded {
+  usage?: { name: string; report: FocusReport };
+  contracts?: { name: string; report: ContractCommitmentReport };
+}
 
 export function FocusExplorer() {
-  const [state, setState] = useState<State>({ kind: 'idle' });
+  const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  const [loaded, setLoaded] = useState<Loaded>({});
   const [dragging, setDragging] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
-  async function run(file: File) {
-    setState({ kind: 'working', name: file.name, ratio: 0 });
-    try {
-      const report = await analyseFile(file, (ratio) => setState({ kind: 'working', name: file.name, ratio }));
-      setState({ kind: 'done', name: file.name, report });
-    } catch (e) {
-      setState({ kind: 'error', message: e instanceof Error ? e.message : 'The file could not be read.' });
+  /** Read each file in turn; each FOCUS dataset fills its own slot. */
+  async function run(files: File[]) {
+    for (const file of files) {
+      setStatus({ kind: 'working', name: file.name, ratio: 0 });
+      try {
+        const report = await analyseFile(file, (ratio) => setStatus({ kind: 'working', name: file.name, ratio }));
+        if (report.dataset === 'cost-and-usage') setLoaded((l) => ({ ...l, usage: { name: file.name, report } }));
+        else if (report.dataset === 'contract-commitment') setLoaded((l) => ({ ...l, contracts: { name: file.name, report } }));
+        else throw new Error(`${file.name} is a FOCUS SKU Price file. FiceCal recognises it, but cannot analyse SKU Price files yet.`);
+        setStatus({ kind: 'idle' });
+      } catch (e) {
+        setStatus({ kind: 'error', message: e instanceof Error ? e.message : 'The file could not be read.' });
+        return;
+      }
     }
   }
 
   async function trySample() {
     try {
-      const res = await fetch(SAMPLE_URL);
-      if (!res.ok) throw new Error(`Could not load the sample file (HTTP ${res.status}).`);
-      await run(new File([await res.blob()], 'focus-1.5-sample.csv', { type: 'text/csv' }));
+      const files = await Promise.all(
+        SAMPLES.map(async (n) => {
+          const res = await fetch(`${import.meta.env.BASE_URL}samples/${n}`);
+          if (!res.ok) throw new Error(`Could not load the sample file (HTTP ${res.status}).`);
+          return new File([await res.blob()], n, { type: 'text/csv' });
+        }),
+      );
+      await run(files);
     } catch (e) {
-      setState({ kind: 'error', message: e instanceof Error ? e.message : 'Could not load the sample file.' });
+      setStatus({ kind: 'error', message: e instanceof Error ? e.message : 'Could not load the sample file.' });
     }
   }
 
@@ -58,21 +73,24 @@ export function FocusExplorer() {
         onDrop={(e) => {
           e.preventDefault();
           setDragging(false);
-          const f = e.dataTransfer.files[0];
-          if (f) void run(f);
+          const fs = [...e.dataTransfer.files];
+          if (fs.length) void run(fs);
         }}
       >
         <h2>1. Choose a FOCUS file</h2>
-        <p>Drag a CSV or Parquet file here, or:</p>
+        <p>
+          Drag a CSV or Parquet file here, or several at once. FiceCal reads the FOCUS <strong>Cost and Usage</strong> and <strong>Contract
+          Commitment</strong> datasets, and links them to show how far each commitment is fulfilled.
+        </p>
         <p className="dz-actions">
-          <input id="fx-file" ref={input} className="visually-hidden" type="file" accept=".csv,text/csv,.parquet"
+          <input id="fx-file" ref={input} className="visually-hidden" type="file" accept=".csv,text/csv,.parquet" multiple
             onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void run(f);
+              const fs = [...(e.target.files ?? [])];
+              if (fs.length) void run(fs);
               e.target.value = '';
             }} />
-          <label className="button-like" htmlFor="fx-file">Choose CSV or Parquet file</label>
-          <button type="button" className="secondary" onClick={trySample}>Try the sample file</button>
+          <label className="button-like" htmlFor="fx-file">Choose CSV or Parquet files</label>
+          <button type="button" className="secondary" onClick={trySample}>Try the sample files</button>
         </p>
         <details className="why">
           <summary>Where do I get a FOCUS file?</summary>
@@ -82,24 +100,45 @@ export function FocusExplorer() {
             <li><strong>Azure:</strong> in Cost Management, create a FOCUS cost export and download the CSV.</li>
           </ul>
           <p className="note">
-            The sample file is <strong>synthetic</strong>: it uses the made-up provider names from the FOCUS specification (Aura Web, Solora AI) and invented prices.
+            For contracts, export the FOCUS Contract Commitment dataset where your provider offers it.
+            The sample files are <strong>synthetic</strong>: they use the made-up provider names from the FOCUS specification (Aura Web, Solora AI) and invented prices.
           </p>
         </details>
       </div>
 
       <div aria-live="polite">
-        {state.kind === 'working' && (
+        {status.kind === 'working' && (
           <div className="panel" role="status">
-            Reading {state.name}… {state.ratio > 0 && `${Math.round(state.ratio * 100)}%`}
-            <progress max={1} value={state.ratio || undefined} aria-label="Reading file" />
+            Reading {status.name}… {status.ratio > 0 && `${Math.round(status.ratio * 100)}%`}
+            <progress max={1} value={status.ratio || undefined} aria-label="Reading file" />
           </div>
         )}
-        {state.kind === 'error' && (
+        {status.kind === 'error' && (
           <div className="panel error" role="alert">
-            {state.message}
+            {status.message}
           </div>
         )}
-        {state.kind === 'done' && <Report name={state.name} report={state.report} />}
+        {(loaded.usage || loaded.contracts) && (
+          <div className="panel loaded-files">
+            <h2 className="visually-hidden">Loaded files</h2>
+            <ul>
+              {loaded.usage && (
+                <li>
+                  <strong>Cost and Usage:</strong> {loaded.usage.name}{' '}
+                  <button type="button" className="link" onClick={() => setLoaded((l) => ({ ...l, usage: undefined }))}>Remove</button>
+                </li>
+              )}
+              {loaded.contracts && (
+                <li>
+                  <strong>Contract Commitment:</strong> {loaded.contracts.name}{' '}
+                  <button type="button" className="link" onClick={() => setLoaded((l) => ({ ...l, contracts: undefined }))}>Remove</button>
+                </li>
+              )}
+            </ul>
+          </div>
+        )}
+        {loaded.usage && <Report name={loaded.usage.name} report={loaded.usage.report} />}
+        {loaded.contracts && <ContractsReport name={loaded.contracts.name} report={loaded.contracts.report} usage={loaded.usage?.report} />}
       </div>
     </section>
   );
@@ -251,43 +290,8 @@ function Report({ name, report }: { name: string; report: FocusReport }) {
         </section>
       )}
 
-      <section className="panel" aria-labelledby="fx-check">
-        <h2 id="fx-check">5. FOCUS {report.focusVersion} checks</h2>
-        <ul>
-          <li>Mandatory columns: {h.present.Mandatory.length} of {mandatoryTotal} present{h.missing.Mandatory.length > 0 && <>, <strong>missing: {h.missing.Mandatory.join(', ')}</strong></>}.</li>
-          <li>Recommended columns: {h.present.Recommended.length} of {h.present.Recommended.length + h.missing.Recommended.length}. Conditional columns: {h.present.Conditional.length} of {h.present.Conditional.length + h.missing.Conditional.length} (needed only when your provider uses that feature).</li>
-          <li>Custom columns (x_): {h.custom.length === 0 ? 'none' : h.custom.join(', ')}.</li>
-          {h.duplicates.length > 0 && <li><strong>Duplicate column names:</strong> {h.duplicates.join(', ')}.</li>}
-        </ul>
-        {h.unknown.length > 0 && (
-          <table className="data">
-            <caption>Columns FiceCal does not recognise</caption>
-            <thead><tr><th scope="col">Column</th><th scope="col">Hint</th></tr></thead>
-            <tbody>{h.unknown.map((u) => <tr key={u.name}><th scope="row">{u.name}</th><td>{u.hint}</td></tr>)}</tbody>
-          </table>
-        )}
-        {report.issues.length === 0 ? (
-          <p>All rows passed the value checks (not empty where required, numbers, dates, JSON, allowed values, currency codes).</p>
-        ) : (
-          <table className="data">
-            <caption>Row problems</caption>
-            <thead><tr><th scope="col">Problem</th><th scope="col">Rows</th><th scope="col">Examples (row: value)</th></tr></thead>
-            <tbody>
-              {report.issues.map((i) => (
-                <tr key={i.rule + i.column}>
-                  <th scope="row">{i.message}</th>
-                  <td>{i.count.toLocaleString('en-GB')}</td>
-                  <td>{i.examples.map((x) => `${x.row}: ${x.value === '' ? '(empty)' : x.value}`).join(' · ')}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-        <p className="note">
-          These are practical checks taken from the FOCUS {report.focusVersion} column definitions, not an official conformance certificate.
-          Column definitions © FOCUS contributors, CC BY 4.0.
-        </p>
-      </section>
+      <ChecksSection id="fx-check" title={`5. FOCUS ${report.focusVersion} checks`} datasetName="Cost and Usage" header={h} issues={report.issues} />
     </>
   );
 }
+

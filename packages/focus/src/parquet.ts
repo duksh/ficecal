@@ -6,7 +6,7 @@
  */
 import { parquetMetadataAsync, parquetRead, type AsyncBuffer } from 'hyparquet';
 import { compressors } from 'hyparquet-compressors';
-import { FocusAnalyser, analyseFocusBlob, type FocusReport } from './analyse';
+import { FocusDatasetRouter, analyseFocusAnyBlob, type FocusAnyReport } from './analyse';
 
 /** Parquet files start and end with the 4 bytes "PAR1". */
 export function looksLikeParquet(head: Uint8Array): boolean {
@@ -45,7 +45,7 @@ export function toFocusText(v: unknown): string {
   return JSON.stringify(v, jsonReplacer);
 }
 
-export async function analyseFocusParquet(file: AsyncBuffer, onProgress?: (ratio: number) => void): Promise<FocusReport> {
+export async function analyseFocusParquet(file: AsyncBuffer, onProgress?: (ratio: number) => void): Promise<FocusAnyReport> {
   let metadata;
   try {
     metadata = await parquetMetadataAsync(file);
@@ -62,7 +62,7 @@ export async function analyseFocusParquet(file: AsyncBuffer, onProgress?: (ratio
     columns.push(el.name);
     i = skipSubtree(metadata.schema, i);
   }
-  const a = new FocusAnalyser();
+  const a = new FocusDatasetRouter();
   a.addRecord(columns);
   const total = Number(metadata.num_rows);
   let rowStart = 0;
@@ -94,8 +94,8 @@ function skipSubtree(schema: { num_children?: number }[], index: number): number
 }
 
 /** CSV or Parquet, decided by the file's first bytes rather than its name. */
-export async function analyseFocusAny(blob: Blob, onProgress?: (ratio: number) => void): Promise<FocusReport> {
+export async function analyseFocusAny(blob: Blob, onProgress?: (ratio: number) => void): Promise<FocusAnyReport> {
   const head = new Uint8Array(await readBytes(blob.slice(0, 4)));
   if (looksLikeParquet(head)) return analyseFocusParquet(blobAsyncBuffer(blob), onProgress);
-  return analyseFocusBlob(blob, (chars) => onProgress?.(Math.min(1, chars / (blob.size || 1))));
+  return analyseFocusAnyBlob(blob, (chars) => onProgress?.(Math.min(1, chars / (blob.size || 1))));
 }

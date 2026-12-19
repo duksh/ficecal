@@ -6,7 +6,8 @@ import { effectiveCostPerMillionTokens, focusCacheHitRate, inputOutputRatioByMod
 import { CsvParser } from './csv';
 import { checkHeader, RowValidator, type HeaderReport, type RowIssue } from './validate';
 import { FocusAggregator, savings, type CurrencySummary } from './aggregate';
-import { FOCUS_VERSION } from './spec';
+import { FOCUS_VERSION, detectDataset, type DatasetId } from './spec';
+import { ContractCommitmentAnalyser, type AppliedTotals, type ContractCommitmentReport } from './contracts';
 
 export interface TokenSummary {
   tokenRows: number;
@@ -19,6 +20,7 @@ export interface TokenSummary {
 }
 
 export interface FocusReport {
+  dataset: 'cost-and-usage';
   focusVersion: string;
   rowCount: number;
   header: HeaderReport;
@@ -27,6 +29,18 @@ export interface FocusReport {
   conforms: boolean;
   currencies: (CurrencySummary & { savings: ReturnType<typeof savings> })[];
   tokens: TokenSummary | null;
+  /** ContractApplied totals per ContractCommitmentId (empty when the column is absent). */
+  contractApplied: Record<string, AppliedTotals>;
+  /** How far the usage data runs (latest ChargePeriodEnd), or null. */
+  lastChargePeriodEnd: string | null;
+}
+
+/** A report for whichever FOCUS dataset a file holds. */
+export type FocusAnyReport = FocusReport | ContractCommitmentReport | UnsupportedDatasetReport;
+
+export interface UnsupportedDatasetReport {
+  dataset: Exclude<DatasetId, 'cost-and-usage' | 'contract-commitment'>;
+  rowCount: number;
 }
 
 export class FocusAnalyser {
@@ -71,6 +85,7 @@ export class FocusAnalyser {
     const issues = this.validator!.result();
     const currencies = this.aggregator!.summaries().map((c) => ({ ...c, savings: savings(c.comparison) }));
     return {
+      dataset: 'cost-and-usage',
       focusVersion: FOCUS_VERSION,
       rowCount: this.rows,
       header: this.headerReport,
@@ -78,6 +93,8 @@ export class FocusAnalyser {
       conforms: this.headerReport.missing.Mandatory.length === 0 && !issues.some((i) => i.severity === 'error'),
       currencies,
       tokens: summariseTokens(this.aggregator!.tokenRows),
+      contractApplied: this.aggregator!.contractApplied,
+      lastChargePeriodEnd: this.aggregator!.lastChargePeriodEnd,
     };
   }
 }
@@ -110,6 +127,58 @@ export function analyseFocusCsv(text: string): FocusReport {
 /** Stream a File/Blob through the analyser in chunks (browser or Node 20+). */
 export async function analyseFocusBlob(blob: Blob, onProgress?: (charsRead: number) => void): Promise<FocusReport> {
   const a = new FocusAnalyser();
+  const reader = blob.stream().pipeThrough(new TextDecoderStream()).getReader();
+  let chars = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    a.feed(value);
+    chars += value.length;
+    onProgress?.(chars);
+  }
+  return a.finish();
+}
+
+/**
+ * Reads the header first, then hands every record to the analyser for that
+ * FOCUS dataset (Cost and Usage, Contract Commitment, SKU Price).
+ */
+export class FocusDatasetRouter {
+  private parser = new CsvParser((r) => this.addRecord(r));
+  private target: { addRecord(r: string[]): void; finish(): FocusAnyReport } | null = null;
+
+  feed(chunk: string) {
+    this.parser.feed(chunk);
+  }
+
+  addRecord(r: string[]) {
+    if (!this.target) {
+      const ds = detectDataset(r);
+      if (ds === 'contract-commitment') this.target = new ContractCommitmentAnalyser();
+      else if (ds === 'sku-price') {
+        let rows = -1;
+        this.target = { addRecord: () => void rows++, finish: () => ({ dataset: 'sku-price', rowCount: rows }) };
+      } else this.target = new FocusAnalyser();
+    }
+    this.target.addRecord(r);
+  }
+
+  finish(): FocusAnyReport {
+    this.parser.end();
+    if (!this.target) throw new Error('The file is empty. A FOCUS file starts with a header row of column names.');
+    return this.target.finish();
+  }
+}
+
+export function analyseFocusAnyCsv(text: string): FocusAnyReport {
+  const r = new FocusDatasetRouter();
+  r.feed(text);
+  return r.finish();
+}
+
+/** Stream any FOCUS dataset CSV from a Blob. */
+export async function analyseFocusAnyBlob(blob: Blob, onProgress?: (charsRead: number) => void): Promise<FocusAnyReport> {
+  const a = new FocusDatasetRouter();
   const reader = blob.stream().pipeThrough(new TextDecoderStream()).getReader();
   let chars = 0;
   for (;;) {

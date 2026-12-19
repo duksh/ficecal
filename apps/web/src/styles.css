@@ -181,3 +181,21 @@ table.data tr.strong th, table.data tr.strong td { font-weight: 700; }
 .price-source .warn { color: var(--warn); font-weight: 600; }
 .model-compare h3 { margin-top: 1rem; }
 table.data tr.chosen th, table.data tr.chosen td { font-weight: 700; background: var(--bg); }
+
+/* FOCUS Explorer: several files, contract commitments */
+.loaded-files ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
+button.link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; }
+.warn { color: var(--warn); font-weight: 600; }
+.chip.tone-good { color: var(--good); border-color: var(--good); }
+.chip.tone-warn { color: var(--warn); border-color: var(--warn); }
+.chip.tone-bad { color: var(--bad); border-color: var(--bad); }
+.chip.tone-muted { color: var(--muted); border-color: var(--muted); }
+.fulfil-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+.fulfil-head { display: flex; justify-content: space-between; gap: .5rem; align-items: baseline; font-weight: 600; }
+.fulfil-bar { position: relative; height: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; margin: .35rem 0; }
+.fulfil-bar .fill { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--accent); }
+.fulfil.tone-warn .fulfil-bar .fill { background: var(--warn); }
+.fulfil.tone-bad .fulfil-bar .fill { background: var(--bad); }
+.fulfil.tone-good .fulfil-bar .fill { background: var(--good); }
+.fulfil-bar .marker { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--ink); }
+.fulfil-text { margin: 0; }

@@ -1,0 +1,257 @@
+{
+ "source": "FOCUS Specification v1.5, SKU Price dataset (github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS_Spec, tag v1.5, commit 09d09ab)",
+ "license": "CC-BY-4.0. Copyright (c) Joint Development Foundation Projects, LLC, FOCUS Series and its contributors. Extracted unmodified apart from removing Markdown links.",
+ "retrieved": "2026-12-19",
+ "focusVersion": "1.5",
+ "dataset": "SKU Price",
+ "columns": [
+  {
+   "id": "ChargeCategory",
+   "displayName": "Charge Category",
+   "description": "Represents the highest-level classification of a SKU Price based on whether it is a usage rate, a purchase fee, or a credit value.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "Preview:",
+   "allowedValues": [
+    "Usage",
+    "Purchase",
+    "Credit"
+   ]
+  },
+  {
+   "id": "CommitmentDiscountCategory",
+   "displayName": "Commitment Discount Category",
+   "description": "Indicates whether the commitment discount a SKU Price record relates to is based on usage quantity or cost (aka \"spend\").",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "Preview:",
+   "allowedValues": [
+    "Spend",
+    "Usage"
+   ]
+  },
+  {
+   "id": "ContractId",
+   "displayName": "Contract ID",
+   "description": "A service-provider-assigned identifier for a contract describing the agreed terms between a service provider and a customer.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "Preview:"
+  },
+  {
+   "id": "PricingCurrency",
+   "displayName": "Pricing Currency",
+   "description": "The national currency or consumption currency denomination that a resource or service is priced in.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "Preview:"
+  },
+  {
+   "id": "PricingCurrencyCategory",
+   "displayName": "Pricing Currency Category",
+   "description": "Categorizes the nature of the Pricing Currency as either a financial instrument the customer can pay in (\"Payable\") or a proprietary consumption currency issued by the service provider (\"Consumable\").",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "Preview:",
+   "allowedValues": [
+    "Payable",
+    "Consumable"
+   ]
+  },
+  {
+   "id": "PricingRegionId",
+   "displayName": "Pricing Region ID",
+   "description": "Service-provider-assigned identifier for an isolated geographic area where the specified SKU Price applies.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "Preview:"
+  },
+  {
+   "id": "PricingServiceName",
+   "displayName": "Pricing Service Name",
+   "description": "A display name for the service under which the specified SKU Price is published in the service provider's price list.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "Preview:"
+  },
+  {
+   "id": "PricingUnit",
+   "displayName": "Pricing Unit",
+   "description": "Service-provider-specified measurement unit used to define the unit price of an offering (e.g., `Hours`, `GB-Months`, `1,000 Tokens`).",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "Preview:"
+  },
+  {
+   "id": "PurchaseDurationType",
+   "displayName": "Purchase Duration Type",
+   "description": "Represents the categorical length of the term of a purchase.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "Preview:"
+  },
+  {
+   "id": "PurchasePaymentModel",
+   "displayName": "Purchase Payment Model",
+   "description": "Defines the financial settlement structure of a purchase.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "Preview:",
+   "allowedValues": [
+    "No Upfront",
+    "Partial Upfront",
+    "All Upfront"
+   ]
+  },
+  {
+   "id": "QuantityTierMaximum",
+   "displayName": "Quantity Tier Maximum",
+   "description": "The inclusive upper boundary of a quantity-based pricing tier, measured in the designated Pricing Unit.",
+   "columnType": "Metric",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "Decimal",
+   "versionIntroduced": "Preview:"
+  },
+  {
+   "id": "QuantityTierMinimum",
+   "displayName": "Quantity Tier Minimum",
+   "description": "The exclusive lower boundary of a quantity-based pricing tier, measured in the designated Pricing Unit.",
+   "columnType": "Metric",
+   "featureLevel": "Conditional",
+   "allowsNulls": false,
+   "dataType": "Decimal",
+   "versionIntroduced": "Preview:"
+  },
+  {
+   "id": "ServiceProviderName",
+   "displayName": "Service Provider Name",
+   "description": "The name of the entity that provides the resources or services to which the specified SKU Price applies.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "Preview:"
+  },
+  {
+   "id": "SkuId",
+   "displayName": "SKU ID",
+   "description": "Service-provider-specified unique identifier that represents a specific SKU (e.g., a quantifiable good or service offering).",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "Preview:"
+  },
+  {
+   "id": "SkuPriceCreated",
+   "displayName": "SKU Price Created",
+   "description": "The timestamp when the SKU Price record was first created.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "Date/Time",
+   "versionIntroduced": "Preview:"
+  },
+  {
+   "id": "SkuPriceDescription",
+   "displayName": "SKU Price Description",
+   "description": "Self-contained summary of the SKU Price's purpose and offering.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "Preview:"
+  },
+  {
+   "id": "SkuPriceEffectiveEnd",
+   "displayName": "SKU Price Effective End",
+   "description": "The exclusive date and time when the specified SKU Price record is no longer active or applicable.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": true,
+   "dataType": "Date/Time",
+   "versionIntroduced": "Preview:"
+  },
+  {
+   "id": "SkuPriceEffectiveStart",
+   "displayName": "SKU Price Effective Start",
+   "description": "The inclusive date and time when the specified SKU Price record becomes active and applicable.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": true,
+   "dataType": "Date/Time",
+   "versionIntroduced": "Preview:"
+  },
+  {
+   "id": "SkuPriceEligibility",
+   "displayName": "SKU Price Eligibility",
+   "description": "A structured definition of the specific entities, accounts, or contexts eligible for the specified SKU Price record.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "JSON",
+   "versionIntroduced": "Preview:"
+  },
+  {
+   "id": "SkuPriceId",
+   "displayName": "SKU Price ID",
+   "description": "A service-provider-specified unique identifier that represents a specific SKU Price.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "Preview:"
+  },
+  {
+   "id": "SkuPriceLastUpdated",
+   "displayName": "SKU Price Last Updated",
+   "description": "The timestamp when the SKU Price record was last updated.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "Date/Time",
+   "versionIntroduced": "Preview:"
+  },
+  {
+   "id": "UnitPrice",
+   "displayName": "Unit Price",
+   "description": "The service-provider-published unit price for a single Pricing Unit of the associated SKU Price.",
+   "columnType": "Metric",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "Decimal",
+   "versionIntroduced": "Preview:"
+  },
+  {
+   "id": "UnitPriceType",
+   "displayName": "Unit Price Type",
+   "description": "Categorizes the monetary value in Unit Price.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "Preview:"
+  }
+ ]
+}
