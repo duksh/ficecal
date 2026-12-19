@@ -35,4 +35,14 @@ describe('<UseCaseCheck />', () => {
     await userEvent.clear(rate);
     expect(screen.getByRole('alert').textContent).toMatch(/success rate/);
   });
+
+  it('carbon stays empty until energy is entered, then the reference point fills it', async () => {
+    render(<UseCaseCheck />);
+    expect(screen.getByText(/Enter the energy per task/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: /Use reference point: 6 × 0.24 Wh/ }));
+    const energy = screen.getByLabelText(/Energy per task/) as HTMLInputElement;
+    expect(energy.value).toBe('1.44');
+    expect(screen.getByRole('figure', { name: /lowest-carbon regions and yours/ })).toBeTruthy();
+    expect(screen.getByText(/would cut this by/)).toBeTruthy();
+  });
 });

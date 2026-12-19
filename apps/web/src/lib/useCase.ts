@@ -13,6 +13,7 @@ import {
   type TokenMix,
   type TokenPrices,
 } from '@ficecal/engine';
+import { DEFAULT_CARBON, type CarbonInputs } from './carbon';
 
 export interface UseCaseInputs {
   useCaseName: string;
@@ -32,6 +33,8 @@ export interface UseCaseInputs {
   currency: string;
   /** One-off build/integration cost, local currency. */
   setupCost: number;
+  /** Optional carbon inputs (AAPGF Layer 4). */
+  carbon?: CarbonInputs;
 }
 
 export interface Range {
@@ -212,4 +215,5 @@ export const EXAMPLE_INPUTS: UseCaseInputs = {
   fxRate: 46,
   currency: 'MUR',
   setupCost: 500_000,
+  carbon: DEFAULT_CARBON,
 };
