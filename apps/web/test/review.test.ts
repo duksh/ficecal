@@ -72,7 +72,7 @@ describe('expert review: sealing', () => {
 
 describe('expert review: panel analysis', () => {
   it('computes I-CVI, modified kappa and S-CVI/Ave', () => {
-    // Six experts: five rate 4, one rates 2 → I-CVI 5/6, the Polit, Beck & Owen (2007) worked example.
+    // Six experts: five rate 4, one rates 2 → I-CVI 5/6, the standard worked example.
     const panel = [...['P1', 'P2', 'P3', 'P4', 'P5'].map((c) => filled(c, 4)), filled('P6', 2)];
     const a = analysePanel(panel);
     expect(a.n).toBe(6);

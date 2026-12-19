@@ -313,18 +313,18 @@ With Table 2 inputs, **Option A's** WA-ROI is driven most by realisation, while 
 
 The Expert review screen is the instrument for the proposal's Activity 3 panel (FinOps, ITSM, enterprise architecture and information security practitioners). Panellists rate each AAPGF layer on six criteria (relevance, rigour, completeness, FAIR alignment, security controls, FiceCal instantiation), confirm or contest the COSO category from proposal Table 4, place the two cross-cutting properties (security, WTCV), rate the five-layer structure, do three scripted tasks in FiceCal and answer the System Usability Scale. Nothing is sent anywhere: each panellist downloads a JSON file sealed with SHA-256 (as in §7), and the researcher loads all the files in the same screen.
 
-- **Item content validity index (I-CVI):** on a 4-point scale, the share of experts who rate 3 or 4. "Can't judge" is left out of n (Lynn, 1986; Polit & Beck, 2006).
-- **Modified kappa (κ\*):** corrects I-CVI for chance agreement. With n experts of whom A agree, P_c = C(n, A)·0.5ⁿ and κ\* = (I-CVI − P_c)/(1 − P_c). Rated excellent ≥ 0.74, good 0.60–0.73, fair 0.40–0.59, poor below 0.40 (Polit, Beck & Owen, 2007). Their worked example (6 experts, 5 agree → κ\* 0.82) is a unit test.
-- **Scale CVI (S-CVI/Ave):** the mean I-CVI over the five layers, per criterion; 0.90 or more is the usual target (Polit & Beck, 2006).
-- **SUS:** 2.5 × (Σ odd items (x − 1) + Σ even items (5 − x)), 0–100; computed only for complete questionnaires. About 68 is average (Brooke, 1996; Bangor, Kortum & Miller, 2008).
-- **Task ease:** the Single Ease Question, 1–7 (Sauro & Dumas, 2009). Each task also has one factual check question, so "finished" is backed by an observed answer.
+- **Item content validity index (I-CVI):** on a 4-point scale, the share of experts who rate 3 or 4. "Can't judge" is left out of n (Yusoff, 2019).
+- **Modified kappa (κ\*):** corrects I-CVI for chance agreement. With n experts of whom A agree, P_c = C(n, A)·0.5ⁿ and κ\* = (I-CVI − P_c)/(1 − P_c). Rated excellent ≥ 0.74, good 0.60–0.73, fair 0.40–0.59, poor below 0.40 (Almanasreh, Moles & Chen, 2019). The standard worked example (6 experts, 5 agree → κ\* 0.82) is a unit test.
+- **Scale CVI (S-CVI/Ave):** the mean I-CVI over the five layers, per criterion; 0.90 or more is the usual target (Yusoff, 2019).
+- **SUS:** 2.5 × (Σ odd items (x − 1) + Σ even items (5 − x)), 0–100; computed only for complete questionnaires. About 68 is average (Lewis, 2018).
+- **Task ease:** a single 7-point ease question after each task. Each task also has one factual check question, so "finished" is backed by an observed answer.
 - **Export:** long-format CSV (one row per expert and item) for R, SPSS or Excel. Free text that a spreadsheet would run as a formula is prefixed with an apostrophe.
 - **Thesis tables (instrument 1.1.0):** Markdown tables A to E (I-CVI, κ\*, S-CVI/Ave, COSO, cross-cutting placement, tasks, SUS) with a decision per item: keep when I-CVI ≥ 0.78, otherwise revise. κ\* is reported beside it but does not decide: with 8 experts, 6 agreeing gives I-CVI 0.75 (revise) and κ\* 0.72 ("good"). The free-text answers follow, grouped by question and labelled only by participant code, for thematic analysis.
 - **Decision sensitivity.** With n experts, the most who may disagree while an item is still kept is ⌊0.22·n⌋: 1 of 6 to 9, 2 of 10 to 13. A panel of 8 therefore tolerates one dissent per item.
 - **Answer keys** for the three task checks are tested against what FiceCal actually shows (`reviewAnswerKeys.test.ts`), so a change to an example or sample cannot make a correct answer score as wrong.
 - **Dry run.** `scripts/make-review-dryrun.ts` writes eight synthetic panellists (codes DRY-01 to DRY-08, sector "Synthetic dry run") with deliberate weak spots; `reviewDryRun.test.ts` checks the whole path from sealed files to thesis tables. These files are never panel data.
 
-These results feed Activity 6, where the framework is weighed against alternatives by multi-criteria analysis within FEDS (Venable, Pries-Heje & Baskerville, 2016).
+These results feed Activity 6, where the framework is weighed against alternatives by multi-criteria analysis within FEDS (vom Brocke, Hevner & Maedche, 2020).
 
 *Tests:* `evaluation.test.ts` (8), `review.test.ts` (9), `reviewAnswerKeys.test.ts` (3), `reviewDryRun.test.ts` (4), `ExpertReview.test.tsx` (3).
 

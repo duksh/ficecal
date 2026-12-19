@@ -84,7 +84,7 @@ export const TASKS: { id: TaskId; title: string; route: string; steps: string[];
 export const TASK_OUTCOMES = ['completed', 'partly', 'not-completed'] as const;
 export type TaskOutcome = (typeof TASK_OUTCOMES)[number];
 
-/** System Usability Scale (Brooke, 1996), with "FiceCal" as the system. */
+/** System Usability Scale (see Lewis, 2018), with "FiceCal" as the system. */
 export const SUS_ITEMS = [
   'I think that I would like to use FiceCal frequently.',
   'I found FiceCal unnecessarily complex.',
@@ -279,9 +279,9 @@ export function responsesToCsv(rs: ReviewResponse[]): string {
 
 /* ------------------------------------------------------- thesis tables -- */
 
-/** I-CVI below this is flagged for revision (Lynn, 1986, for panels of six or more; Polit & Beck, 2006). */
+/** I-CVI below this is flagged for revision (Yusoff, 2019; Almanasreh, Moles & Chen, 2019). */
 export const ICVI_KEEP = 0.78;
-/** S-CVI/Ave at or above this is excellent (Polit & Beck, 2006). */
+/** S-CVI/Ave at or above this is excellent (Yusoff, 2019). */
 export const SCVI_EXCELLENT = 0.9;
 
 const f2 = (x: number | null) => (x === null ? 'n/a' : x.toFixed(2));
@@ -300,7 +300,7 @@ export function panelToMarkdown(rs: ReviewResponse[], a: PanelAnalysis = analyse
   line(
     '# FiceCal expert panel results (Activity 3)', '',
     `Instrument ${INSTRUMENT_ID} v${INSTRUMENT_VERSION}. ${a.n} expert${a.n === 1 ? '' : 's'}: ${Object.entries(a.disciplines).map(([k, v]) => `${k} ${v}`).join(', ') || 'disciplines not given'}. Generated ${generatedAt.slice(0, 10)}.`, '',
-    `Decision rule: an item is kept when I-CVI ≥ ${ICVI_KEEP} (Lynn, 1986) and flagged for revision otherwise. κ* is the modified kappa (Polit, Beck & Owen, 2007); S-CVI/Ave ≥ ${SCVI_EXCELLENT} is excellent (Polit & Beck, 2006). Ratings of "can't judge" are left out of n.`, '',
+    `Decision rule: an item is kept when I-CVI ≥ ${ICVI_KEEP} (Yusoff, 2019) and flagged for revision otherwise. κ* is the modified kappa (Almanasreh, Moles & Chen, 2019); S-CVI/Ave ≥ ${SCVI_EXCELLENT} is excellent (Yusoff, 2019). Ratings of "can't judge" are left out of n.`, '',
     '## Table A. Content validity by layer and criterion', '',
     '| Layer | Criterion | n | Agree (3 or 4) | I-CVI | κ* | κ* rating | Decision |',
     '| :--- | :--- | ---: | ---: | ---: | ---: | :--- | :--- |',
@@ -337,7 +337,7 @@ export function panelToMarkdown(rs: ReviewResponse[], a: PanelAnalysis = analyse
     line(`| ${k + 1}. ${t.title} | ${share(x.completed)} | ${share(x.correct)} | ${f2(x.ease.mean)} |`);
   });
   const s = a.sus;
-  line('', `System Usability Scale: mean ${s.mean === null ? 'n/a' : s.mean.toFixed(1)}, SD ${s.sd === null ? 'n/a' : s.sd.toFixed(1)}, range ${s.min ?? 'n/a'}–${s.max ?? 'n/a'}, n = ${s.n} complete questionnaires (about 68 is average; Bangor, Kortum & Miller, 2008).`, '');
+  line('', `System Usability Scale: mean ${s.mean === null ? 'n/a' : s.mean.toFixed(1)}, SD ${s.sd === null ? 'n/a' : s.sd.toFixed(1)}, range ${s.min ?? 'n/a'}–${s.max ?? 'n/a'}, n = ${s.n} complete questionnaires (about 68 is average; Lewis, 2018).`, '');
 
   line('## Appendix. Free-text answers, for thematic analysis', '');
   const block = (title: string, items: [string, string][]) => {

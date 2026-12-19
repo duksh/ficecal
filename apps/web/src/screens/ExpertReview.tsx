@@ -205,7 +205,7 @@ function TakePart() {
 
       <section className="panel" aria-labelledby="er-sus">
         <h2 id="er-sus">5. Using FiceCal</h2>
-        <p className="hint">The System Usability Scale (Brooke, 1996). Answer quickly; your first reaction is what counts.</p>
+        <p className="hint">The System Usability Scale (see Lewis, 2018). Answer quickly; your first reaction is what counts.</p>
         {SUS_ITEMS.map((item, i) => (
           <Scale key={item} legend={`${i + 1}. ${item}`} name={`sus-${i}`} value={r.sus[i] ?? null} points={5} low="Strongly disagree" high="Strongly agree"
             onChange={(v) => up((d) => void (d.sus[i] = v))} />
@@ -426,8 +426,8 @@ function PanelResults({ a, onCsv, onTables }: { a: PanelAnalysis; onCsv: () => v
           <summary>How to read this</summary>
           <ul>
             <li>I-CVI is the share of experts who rated 3 or 4. “Can't judge” answers are left out, so n can differ by item.</li>
-            <li>The rating uses the modified kappa κ*, which corrects for agreement by chance: excellent ≥ 0.74, good 0.60 to 0.73, fair 0.40 to 0.59, poor below 0.40 (Polit, Beck and Owen, 2007).</li>
-            <li>With six or more experts, an I-CVI of 0.78 or more is the usual bar (Lynn, 1986); an S-CVI/Ave of 0.90 or more is excellent (Polit and Beck, 2006). Items below 0.78 are marked “revise”, even when κ* reads “good”: κ* says the agreement is not chance, I-CVI says whether enough experts agree.</li>
+            <li>The rating uses the modified kappa κ*, which corrects for agreement by chance: excellent ≥ 0.74, good 0.60 to 0.73, fair 0.40 to 0.59, poor below 0.40 (Almanasreh, Moles and Chen, 2019).</li>
+            <li>With six or more experts, an I-CVI of 0.78 or more is the usual bar and an S-CVI/Ave of 0.90 or more is excellent (Yusoff, 2019). Items below 0.78 are marked “revise”, even when κ* reads “good”: κ* says the agreement is not chance, I-CVI says whether enough experts agree.</li>
             <li>The method is strictly defined for relevance. For the other criteria the same index is a useful agreement measure, and should be reported as such.</li>
           </ul>
         </details>
@@ -500,8 +500,8 @@ function PanelResults({ a, onCsv, onTables }: { a: PanelAnalysis; onCsv: () => v
           </tbody>
         </table>
         <p className="hint">
-          SUS: mean {a.sus.mean === null ? 'n/a' : a.sus.mean.toFixed(1)} (n = {a.sus.n}, complete questionnaires only). About 68 is average (Bangor, Kortum and Miller, 2008).
-          Task ease is the Single Ease Question (Sauro and Dumas, 2009).
+          SUS: mean {a.sus.mean === null ? 'n/a' : a.sus.mean.toFixed(1)} (n = {a.sus.n}, complete questionnaires only). About 68 is average (Lewis, 2018).
+          Task ease is a single 7-point question asked after each task.
         </p>
       </section>
     </>
