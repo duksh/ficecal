@@ -260,6 +260,17 @@ A scenario is a JSON envelope containing:
 
 **Planned:** Parquet files through DuckDB-WASM, the Contract Commitment and SKU Price datasets, and the official requirements-model rules.
 
+## 7b. Sensitivity and Monte Carlo — `core/uncertainty.ts` (Model Lab)
+
+- **Tornado (one-at-a-time):** each uncertain input is set to its low and then its high value while every other input stays at base. Bars are sorted by swing, |result(high) − result(low)|.
+- **Monte Carlo:** in each run, every input is drawn from a triangular(low, base, high) distribution and the result is recalculated. The output gives P10, P50, P90, the mean, and the share of runs above a threshold (0: "pays back" or "saves money"). The generator is a seeded PRNG (mulberry32, default seed 20261219), so the same seed always reproduces the same figures for the thesis. Inputs are drawn independently; correlated assumptions would widen the spread (a known limitation, stated on screen).
+- **Studies and ranges** are defined in `apps/web/src/lib/lab.ts`. Each range has an evidence label and a one-line reason. They are deliberately asymmetric where overruns are more common (platform cost +50% / −25%, realisation 40–100%). As a result, P50 can sit below the base case.
+- **Reproducing a scenario:** the Model Lab loads a sealed scenario file, recomputes its SHA-256 fingerprint (§7) and reports whether it matches. It then runs the studies on that file's inputs.
+
+With Table 2 inputs, **Option A's** WA-ROI is driven most by realisation, while **Option B's** is driven most by the augmentation value, followed by platform running cost (tested in `apps/web/test/lab.test.ts`). For the expert panel, this means the evidence needed differs by strategy.
+
+*Tests:* `uncertainty.test.ts` (4), `lab.test.ts` (3), `ModelLab.test.tsx` (3).
+
 ---
 
 ## 8. v1 → v2 change log (for the thesis appendix)
@@ -269,8 +280,8 @@ A scenario is a JSON envelope containing:
 | `TC = K·n^−α + c·n^β` | `TC = F + V(n)` | M1: total cost cannot fall with volume |
 | β > 1 default | β = 1 default, fitted from data | M2: no evidence for default diseconomy |
 | CUD = exponent × 0.96 | Coverage × discount with utilisation risk | M3: matches how commitments work and FOCUS |
-| Single-point calibration | Assumption register + sensitivity (Phase 1) | M4 |
+| Single-point calibration | Assumption register + tornado sensitivity (Model Lab) | M4 |
 | Health score 0–100 | Layer KPIs with evidence labels | M5: uncalibrated composite |
 | Premium mix × 0.6 | Explicit routing mix | M6: arbitrary constant, double counting |
 | Currency label only | Currency + dated FX in scenario | M7 |
-| Best/base/worst | Monte Carlo P10/P50/P90 (Phase 1) | M8 |
+| Best/base/worst | Seeded Monte Carlo P10/P50/P90 (Model Lab) | M8 |

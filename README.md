@@ -6,7 +6,7 @@ FiceCal v2 is the research artefact for the DBA study *"Implementation of a Fram
 
 FiceCal v1 remains live at <https://duksh.github.io>.
 
-> Status: **Phase 1 preview.** Engine + web app with the AI Use-Case Check, the FOCUS Explorer and the Investment Case (Workforce-Adjusted ROI). Live at <https://duksh.github.io/ficecal/> (deployed from `develop`).
+> Status: **Phase 1 preview.** Engine + web app with the AI Use-Case Check, the FOCUS Explorer and the Investment Case (Workforce-Adjusted ROI) and the Model Lab (sensitivity, Monte Carlo, scenario verification). Live at <https://duksh.github.io/ficecal/> (deployed from `develop`).
 
 ## What's here
 
