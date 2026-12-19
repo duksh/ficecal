@@ -143,3 +143,14 @@ describe('synthetic sample shipped with the web app', () => {
     expect(c.usedEffectiveCost + c.unusedEffectiveCost).toBeCloseTo(800, 9);
   });
 });
+
+describe('number check', () => {
+  it('accepts FOCUS numbers, rejects others, and stays fast on long input', async () => {
+    const { parseNumber } = await import('../src/validate');
+    for (const ok of ['0', '-1', '1.5', '.5', '2.', '1E6', '3.2e-4']) expect(Number.isNaN(parseNumber(ok))).toBe(false);
+    for (const bad of ['+1', '1,000', '$5', '1e+3', '--1', '1.2.3']) expect(Number.isNaN(parseNumber(bad))).toBe(true);
+    const t = Date.now();
+    parseNumber('9'.repeat(100_000) + 'x');
+    expect(Date.now() - t).toBeLessThan(200);
+  });
+});
