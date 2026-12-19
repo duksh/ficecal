@@ -309,6 +309,26 @@ With Table 2 inputs, **Option A's** WA-ROI is driven most by realisation, while 
 
 *Tests:* `uncertainty.test.ts` (4), `lab.test.ts` (3), `ModelLab.test.tsx` (3).
 
+## 7d. Board pack — `apps/web/src/lib/board.ts` (AAPGF Layer 5)
+
+One page that answers the CFO's question "Is AI delivering value we can book, and are its risks controlled?" (plan §4.4). It adds no formulas: it loads sealed scenario files from the AI Use-Case Check and the Investment Case (or the worked examples), re-runs the same engine, and lays the results out for a board. It prints on one A4 page and can be downloaded as a standalone HTML file.
+
+- **Which files count:** the newest file of each kind whose SHA-256 fingerprint verifies (§7). A file that fails verification is listed in the audit log but never feeds a figure.
+- **Reported vs bookable value:** "reported" is the naive FinOps net value (automation savings minus platform cost); "bookable" is the chosen option's Workforce-Adjusted net value at the saved benefit realisation (§5). With Table 2: 120 vs 66.75 (Option B) MUR million.
+- **Layer status** uses one rule throughout: **holds** if the test passes across the stated range, **depends on assumptions** if it passes for part of it, **does not hold** if it fails across it, and **not measured** when no scenario provides the figure. No composite score and no unsourced thresholds (v1 finding M5): the only limits are the board's own policy inputs, labelled "Your input".
+
+| Layer | Test |
+|---|---|
+| L1 Agentic AI governance | Sponsor attests three controls (autonomy and reviewer, tested escalation, FAIR bias assessment): all, some, none. Context: break-even success rate = AI cost per task (high case) ÷ human cost per task, since AI + (1 − s)·human = human ⇔ s = AI/human. |
+| L2 Cloud-enabled delivery | Payback range (§ Use-Case Check) against the board's payback limit. |
+| L3 AI-enhanced FinOps loop | Monthly saving across the token-share range (the Use-Case Check verdict). |
+| L4 Sustainability and compliance | Carbon per month against an optional board budget; without a budget it shows "measured, no target". |
+| L5 Executive accountability | WA-ROI of the proposed option is positive at 50% realisation (holds) or only at the saved realisation (depends). |
+
+- **Audit log:** scenario versions are sorted by save time and chained: c₀ = SHA-256("ficecal-board-pack-v1"), cᵢ = SHA-256(cᵢ₋₁ ‖ fingerprintᵢ). The last value is the **pack fingerprint**: altering, removing or adding any version changes it, so a board can confirm it saw the evidence that was reviewed. A file's `previousHash` is shown as "follows earlier version" when that version is in the pack, or flagged when it is missing.
+
+*Tests:* `board.test.ts` (7), `BoardPack.test.tsx` (3).
+
 ---
 
 ## 8. v1 → v2 change log (for the thesis appendix)
@@ -326,3 +346,4 @@ With Table 2 inputs, **Option A's** WA-ROI is driven most by realisation, while 
 | No carbon in the AI calculator | Carbon per task, per outcome and per month, with dated GCP region data and a region comparison | AAPGF Layer 4 |
 | No contract tracking | FOCUS 1.5 Contract Commitment dataset with fulfilment pace per commitment | FOCUS 1.5 supported feature; AAPGF Layer 2 governance |
 | No price list | FOCUS 1.5 SKU Price dataset: negotiated rates, price changes, and a check of charged unit prices against the price list | Invoice reconciliation; AAPGF Layer 2 governance |
+| Health score 0–100 on the dashboard | Board pack: AAPGF layer statuses with stated rules, reported vs bookable value, evidence labels and a hash-chained audit log | AAPGF Layer 5; plan §4.4 |

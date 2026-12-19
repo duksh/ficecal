@@ -37,6 +37,13 @@ export function Home() {
             <span className="card-for">For researchers and expert reviewers</span>
           </a>
         </li>
+        <li>
+          <a className="card" href="#/board">
+            <h2>What do I tell the board?</h2>
+            <p>One page: value you can book, risk status for each AAPGF layer, the assumptions behind it and a tamper-evident audit log.</p>
+            <span className="card-for">For CFOs, sponsors and boards</span>
+          </a>
+        </li>
       </ul>
     </section>
   );
