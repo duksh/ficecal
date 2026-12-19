@@ -76,7 +76,7 @@ describe('<FocusExplorer />', () => {
     render(<FocusExplorer />);
     await userEvent.upload(screen.getByLabelText('Choose CSV or Parquet files'), csvFile(SP_SAMPLE, 'prices.csv'));
     expect(await screen.findByText(/valid FOCUS 1.5 SKU Price file/)).toBeTruthy();
-    expect(screen.getByText(/25/, { selector: 'strong' })).toBeTruthy();
+    expect(screen.getByText(/27/, { selector: 'strong' })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Prices as of'), { target: { value: '2025-12-01' } });
     expect(screen.getByRole('heading', { name: 'Your negotiated rates on 2025-12-01' })).toBeTruthy();
     expect(screen.getAllByText('Upcoming')).toHaveLength(2);

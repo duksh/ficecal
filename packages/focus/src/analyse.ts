@@ -9,6 +9,8 @@ import { FocusAggregator, savings, type CurrencySummary } from './aggregate';
 import { FOCUS_VERSION, detectDataset, type DatasetId } from './spec';
 import { ContractCommitmentAnalyser, type AppliedTotals, type ContractCommitmentReport } from './contracts';
 import { SkuPriceAnalyser, type PriceObservation, type SkuPriceReport } from './skuPrices';
+import { RuleChecker } from './rules';
+import type { ConformanceReport } from './conformance';
 
 export interface TokenSummary {
   tokenRows: number;
@@ -38,6 +40,8 @@ export interface FocusReport {
   priceObservations: PriceObservation[];
   /** True when the file had too many distinct prices to keep them all. */
   priceObservationsTruncated: boolean;
+  /** Results against the official FOCUS 1.5 requirements model. */
+  conformance: ConformanceReport;
 }
 
 /** A report for whichever FOCUS dataset a file holds. */
@@ -53,6 +57,7 @@ export class FocusAnalyser {
   private aggregator: FocusAggregator | null = null;
   private rows = 0;
   private headerReport: HeaderReport | null = null;
+  private rules: RuleChecker | null = null;
 
   constructor() {
     this.parser = new CsvParser((r) => this.onRecord(r));
@@ -73,12 +78,14 @@ export class FocusAnalyser {
       this.headerReport = checkHeader(r);
       this.validator = new RowValidator(r);
       this.aggregator = new FocusAggregator(r);
+      this.rules = new RuleChecker('CostAndUsage', r);
       return;
     }
     this.rows++;
     const rowNumber = this.rows;
     if (r.length !== this.header.length) this.validator!.wrongWidth(rowNumber, r.length, this.header.length);
     this.validator!.check(r, rowNumber);
+    this.rules!.check(r, rowNumber);
     this.aggregator!.add(r);
   }
 
@@ -100,6 +107,7 @@ export class FocusAnalyser {
       lastChargePeriodEnd: this.aggregator!.lastChargePeriodEnd,
       priceObservations: this.aggregator!.priceObservations(),
       priceObservationsTruncated: this.aggregator!.priceObservationsTruncated,
+      conformance: this.rules!.finish(),
     };
   }
 }

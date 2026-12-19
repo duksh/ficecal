@@ -6,3 +6,5 @@ export * from './analyse';
 export * from './parquet';
 export * from './contracts';
 export * from './skuPrices';
+export * from './conformance';
+export * from './rules';

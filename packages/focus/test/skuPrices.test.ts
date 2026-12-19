@@ -150,17 +150,17 @@ describe('app sample files', () => {
 
   it('the usage sample records the unit prices it charged', () => {
     expect(usage.priceObservationsTruncated).toBe(false);
-    // 12 Usage rows with a SkuPriceId per month; the two VM rows share a price, so 11 groups a month.
-    expect(usage.priceObservations.reduce((s, o) => s + o.rows, 0)).toBe(24);
-    expect(usage.priceObservations).toHaveLength(22);
+    // 13 Usage rows with a SkuPriceId per month (one is the unused commitment); the two VM rows share a price, so 12 groups a month.
+    expect(usage.priceObservations.reduce((s, o) => s + o.rows, 0)).toBe(26);
+    expect(usage.priceObservations).toHaveLength(24);
   });
 
   it('finds the egress price cut that November was not charged at', () => {
     const r = checkCharges(list.prices, usage.priceObservations);
     expect(r.notInPriceList).toEqual(['k8s-mgmt-std']);
-    expect(r.rows).toBe(24);
-    expect(r.comparedRows).toBe(22);
-    expect(r.matchedRows).toBe(21);
+    expect(r.rows).toBe(26);
+    expect(r.comparedRows).toBe(24);
+    expect(r.matchedRows).toBe(23);
     expect(r.mismatches.map((m) => [m.skuPriceId, m.type, m.charged, m.expected, m.from.slice(0, 10)])).toEqual([
       ['egress-std', 'List', 0.085, 0.08, '2025-11-01'],
       ['egress-std', 'Contracted', 0.0765, 0.072, '2025-11-01'],

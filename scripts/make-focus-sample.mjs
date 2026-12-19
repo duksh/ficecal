@@ -13,7 +13,8 @@ import { writeFileSync } from 'node:fs';
 
 const COLS = ['BilledCost','BillingAccountId','BillingAccountName','BillingCurrency','BillingPeriodEnd','BillingPeriodStart',
   'ChargeCategory','ChargeClass','ChargeDescription','ChargeFrequency','ChargePeriodEnd','ChargePeriodStart',
-  'CommitmentDiscountCategory','CommitmentDiscountId','CommitmentDiscountStatus','CommitmentDiscountType',
+  'CommitmentDiscountCategory','CommitmentDiscountId','CommitmentDiscountName','CommitmentDiscountQuantity','CommitmentDiscountStatus',
+  'CommitmentDiscountType','CommitmentDiscountUnit',
   'ConsumedQuantity','ConsumedUnit','ContractedCost','ContractedUnitPrice','EffectiveCost','HostProviderName',
   'InvoiceIssuerName','ListCost','ListUnitPrice','PricingCategory','PricingQuantity','PricingUnit','RegionId','RegionName',
   'ResourceId','ResourceName','ServiceCategory','ServiceName','ServiceProviderName','ServiceSubcategory','SkuId','SkuMeter',
@@ -25,6 +26,8 @@ const NEG = 0.9; // 10% negotiated discount on the contract
 // Used + unused effective cost always adds up to the fee.
 const FEE = 400;
 const UNUSED = [61.2, 18.4];
+// Spend commitment: its quantity is the spend it covers, in USD.
+const CD_NAME = '3-year compute spend plan';
 const r2 = (x) => Math.round(x * 1e6) / 1e6;
 const rows = [];
 
@@ -47,6 +50,7 @@ function usage(m, s) {
     SkuId: s.sku, SkuMeter: s.meter, SkuPriceId: s.sku + '-std', SkuPriceDetails: s.details ? JSON.stringify(s.details) : '',
     CommitmentDiscountCategory: s.cd ? 'Spend' : '', CommitmentDiscountId: s.cd ? 'cd-3yr-compute' : '',
     CommitmentDiscountStatus: s.cdStatus ?? '', CommitmentDiscountType: s.cd ? 'Flexible Spend Plan' : '',
+    CommitmentDiscountName: s.cd ? CD_NAME : '', CommitmentDiscountQuantity: s.cd ? effective : '', CommitmentDiscountUnit: s.cd ? 'USD' : '',
     SubAccountId: s.team === 'data' ? 'proj-data' : 'proj-app', SubAccountName: s.team === 'data' ? 'Data platform' : 'Customer app',
     Tags: JSON.stringify({ team: s.team ?? 'app' }), x_Environment: s.env ?? 'prod' });
 }
@@ -65,21 +69,21 @@ months.forEach((m, i) => {
     cat: 'Compute', sub: 'Containers', svc: 'Aura Kubernetes', sku: 'k8s-mgmt', meter: 'Cluster Hours', resource: 'gke-prod' });
   // Unused part of the commitment
   row({ BillingPeriodStart: m[0], BillingPeriodEnd: m[1], ChargePeriodStart: m[0], ChargePeriodEnd: m[1], ChargeCategory: 'Usage',
-    ChargeDescription: 'Unused spend commitment', ConsumedQuantity: '', ConsumedUnit: '', ListUnitPrice: '', ContractedUnitPrice: '',
-    PricingQuantity: '', PricingUnit: 'Hours', ListCost: 0, ContractedCost: 0, EffectiveCost: UNUSED[i], BilledCost: 0,
-    PricingCategory: 'Committed', ServiceCategory: 'Compute', ServiceSubcategory: 'Virtual Machines', ServiceName: 'Aura Compute',
+    ChargeDescription: 'Unused spend commitment', ConsumedQuantity: '', ConsumedUnit: '', ListUnitPrice: 0, ContractedUnitPrice: 0,
+    PricingQuantity: UNUSED[i], PricingUnit: 'USD', ListCost: 0, ContractedCost: 0, EffectiveCost: UNUSED[i], BilledCost: 0,
+    PricingCategory: 'Committed', CommitmentDiscountName: CD_NAME, CommitmentDiscountQuantity: UNUSED[i], CommitmentDiscountUnit: 'USD', ServiceCategory: 'Compute', ServiceSubcategory: 'Virtual Machines', ServiceName: 'Aura Compute',
     CommitmentDiscountCategory: 'Spend', CommitmentDiscountId: 'cd-3yr-compute', CommitmentDiscountStatus: 'Unused',
-    CommitmentDiscountType: 'Flexible Spend Plan', SkuId: 'cd-3yr-compute', SkuMeter: 'Commitment', SkuPriceId: '', SkuPriceDetails: '',
+    CommitmentDiscountType: 'Flexible Spend Plan', SkuId: 'cd-3yr-compute', SkuMeter: 'Commitment', SkuPriceId: 'cd-3yr-compute-unused', SkuPriceDetails: '',
     RegionId: '', RegionName: '', ResourceId: '', ResourceName: '', SubAccountId: 'proj-app', SubAccountName: 'Customer app', Tags: '{}', x_Environment: 'prod' });
   // The commitment fee itself: billed monthly, already spread into EffectiveCost above
   row({ BillingPeriodStart: m[0], BillingPeriodEnd: m[1], ChargePeriodStart: m[0], ChargePeriodEnd: m[1], ChargeCategory: 'Purchase',
     ChargeFrequency: 'Recurring', ChargeDescription: 'Monthly fee, 3-year spend commitment', ConsumedQuantity: '', ConsumedUnit: '',
-    ListUnitPrice: '', ContractedUnitPrice: '', PricingQuantity: 1, PricingUnit: 'Months', ListCost: FEE, ContractedCost: FEE, EffectiveCost: 0, BilledCost: FEE,
-    PricingCategory: 'Committed', ServiceCategory: 'Compute', ServiceSubcategory: 'Virtual Machines', ServiceName: 'Aura Compute',
+    ListUnitPrice: FEE, ContractedUnitPrice: FEE, PricingQuantity: 1, PricingUnit: 'Months', ListCost: FEE, ContractedCost: FEE, EffectiveCost: 0, BilledCost: FEE,
+    PricingCategory: 'Committed', CommitmentDiscountName: CD_NAME, CommitmentDiscountQuantity: FEE, CommitmentDiscountUnit: 'USD', ServiceCategory: 'Compute', ServiceSubcategory: 'Virtual Machines', ServiceName: 'Aura Compute',
     CommitmentDiscountCategory: 'Spend', CommitmentDiscountId: 'cd-3yr-compute', CommitmentDiscountStatus: '', CommitmentDiscountType: 'Flexible Spend Plan',
-    SkuId: 'cd-3yr-compute', SkuMeter: 'Commitment', SkuPriceId: '', SkuPriceDetails: '', RegionId: '', RegionName: '', ResourceId: '', ResourceName: '',
+    SkuId: 'cd-3yr-compute', SkuMeter: 'Commitment', SkuPriceId: 'cd-3yr-compute-fee', SkuPriceDetails: '', RegionId: '', RegionName: '', ResourceId: '', ResourceName: '',
     SubAccountId: 'proj-app', SubAccountName: 'Customer app', Tags: '{}', x_Environment: 'prod' });
-  usage(m, { desc: 'Object storage', qty: 18000 * g, unit: 'GB-Month', per: 1, listUnit: 0.02, pricingUnit: 'GB-Month',
+  usage(m, { desc: 'Object storage', qty: 18000 * g, unit: 'GB-Months', per: 1, listUnit: 0.02, pricingUnit: 'GB-Months',
     cat: 'Storage', sub: 'Object Storage', svc: 'Aura Object Store', sku: 'obj-std', meter: 'Storage', resource: 'bucket-assets' });
   usage(m, { desc: 'Data warehouse queries', qty: 42 * g, unit: 'TB', per: 1, listUnit: 6.25, pricingUnit: 'TB',
     cat: 'Analytics', sub: 'Data Processing', svc: 'Aura Warehouse', sku: 'dw-query', meter: 'Bytes Scanned', resource: 'dw-main', team: 'data' });
@@ -101,7 +105,7 @@ months.forEach((m, i) => {
     ChargeDescription: 'VAT', ListCost: 0, ContractedCost: 0, EffectiveCost: i === 0 ? 210.5 : 236.9, BilledCost: i === 0 ? 210.5 : 236.9, PricingQuantity: '', PricingUnit: '',
     ServiceCategory: 'Other', ServiceSubcategory: 'Other (Other)', ServiceName: 'Tax', Tags: '{}', x_Environment: '' });
   if (i === 1) row({ BillingPeriodStart: m[0], BillingPeriodEnd: m[1], ChargePeriodStart: m[0], ChargePeriodEnd: m[1], ChargeCategory: 'Credit', ChargeFrequency: 'One-Time',
-    ChargeDescription: 'Promotional credit', ListCost: 0, ContractedCost: 0, EffectiveCost: -150, BilledCost: -150, PricingQuantity: '', PricingUnit: '',
+    ChargeDescription: 'Promotional credit', ListCost: -150, ContractedCost: -150, EffectiveCost: -150, BilledCost: -150, PricingQuantity: '', PricingUnit: '',
     ServiceCategory: 'AI and Machine Learning', ServiceSubcategory: 'Generative AI', ServiceName: 'Solora Generative AI API', Tags: '{}', x_Environment: '' });
 });
 

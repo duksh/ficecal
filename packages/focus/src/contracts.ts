@@ -15,6 +15,8 @@
  */
 import { CsvParser } from './csv';
 import { DATASETS } from './spec';
+import { RuleChecker } from './rules';
+import type { ConformanceReport } from './conformance';
 import { checkHeader, RowValidator, parseNumber, type HeaderReport, type RowIssue } from './validate';
 
 export interface Commitment {
@@ -50,6 +52,8 @@ export interface ContractCommitmentReport {
   commitments: Commitment[];
   /** Committed cost by BillingCurrency and lifecycle status. */
   costByStatus: Record<string, Record<string, number>>;
+  /** Results against the official FOCUS 1.5 requirements model. */
+  conformance: ConformanceReport;
 }
 
 /** Sums of ContractApplied elements in a Cost and Usage file, per ContractCommitmentId. */
@@ -75,6 +79,7 @@ export class ContractCommitmentAnalyser {
   private idx: Record<string, number> = {};
   private rows = 0;
   private commitments: Commitment[] = [];
+  private rules: RuleChecker | null = null;
 
   feed(chunk: string) {
     this.parser.feed(chunk);
@@ -87,11 +92,13 @@ export class ContractCommitmentAnalyser {
       this.headerReport = checkHeader(r, ds);
       this.validator = new RowValidator(r, ds);
       r.forEach((h, i) => (this.idx[h.trim()] = i));
+      this.rules = new RuleChecker('ContractCommitment', r);
       return;
     }
     this.rows++;
     if (r.length !== this.header.length) this.validator!.wrongWidth(this.rows, r.length, this.header.length);
     this.validator!.check(r, this.rows);
+    this.rules!.check(r, this.rows);
     const g = (c: string) => {
       const i = this.idx[c];
       return i === undefined ? '' : (r[i] ?? '');
@@ -139,6 +146,7 @@ export class ContractCommitmentAnalyser {
       conforms: this.headerReport.missing.Mandatory.length === 0 && !issues.some((i) => i.severity === 'error'),
       commitments: this.commitments,
       costByStatus,
+      conformance: this.rules!.finish(),
     };
   }
 }
