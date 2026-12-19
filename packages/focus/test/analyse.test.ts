@@ -2,10 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { analyseFocusCsv, analyseFocusBlob, checkHeader, COST_AND_USAGE_COLUMNS, savings } from '../src';
+import { analyseFocusCsv, analyseFocusBlob, checkHeader, COST_AND_USAGE_COLUMNS, savings, detectDataset, parseCsv } from '../src';
 
 const FIX = fileURLToPath(new URL('./fixtures/focus-spec-v1.5', import.meta.url));
 const load = (f: string) => readFileSync(join(FIX, f), 'utf8');
+const datasetOf = (path: string) => detectDataset(parseCsv(readFileSync(path, 'utf8').split('\n')[0]!)[0]!);
 
 describe('FOCUS 1.5 column catalogue', () => {
   it('has the 69 Cost and Usage columns, 21 of them Mandatory', () => {
@@ -31,8 +32,8 @@ describe('header check', () => {
 });
 
 describe('official FOCUS 1.5 example datasets', () => {
-  // Cost and Usage examples only; the Contract Commitment examples are in contracts.test.ts.
-  const files = readdirSync(FIX).filter((f) => f.endsWith('.csv') && !f.startsWith('contract_commitment'));
+  // Cost and Usage examples only; the other datasets are tested in contracts.test.ts and skuPrices.test.ts.
+  const files = readdirSync(FIX).filter((f) => f.endsWith('.csv') && datasetOf(join(FIX, f)) === 'cost-and-usage');
 
   it.each(files)('%s: reads, has all mandatory columns and passes row checks', (f) => {
     const r = analyseFocusCsv(load(f));

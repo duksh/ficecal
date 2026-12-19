@@ -199,3 +199,4 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent); tex
 .fulfil.tone-good .fulfil-bar .fill { background: var(--good); }
 .fulfil-bar .marker { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--ink); }
 .fulfil-text { margin: 0; }
+td.nowrap { white-space: nowrap; }

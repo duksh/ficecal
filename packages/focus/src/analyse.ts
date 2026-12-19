@@ -8,6 +8,7 @@ import { checkHeader, RowValidator, type HeaderReport, type RowIssue } from './v
 import { FocusAggregator, savings, type CurrencySummary } from './aggregate';
 import { FOCUS_VERSION, detectDataset, type DatasetId } from './spec';
 import { ContractCommitmentAnalyser, type AppliedTotals, type ContractCommitmentReport } from './contracts';
+import { SkuPriceAnalyser, type PriceObservation, type SkuPriceReport } from './skuPrices';
 
 export interface TokenSummary {
   tokenRows: number;
@@ -33,15 +34,17 @@ export interface FocusReport {
   contractApplied: Record<string, AppliedTotals>;
   /** How far the usage data runs (latest ChargePeriodEnd), or null. */
   lastChargePeriodEnd: string | null;
+  /** Unit prices charged per SkuPriceId, for checking against a SKU Price file. */
+  priceObservations: PriceObservation[];
+  /** True when the file had too many distinct prices to keep them all. */
+  priceObservationsTruncated: boolean;
 }
 
 /** A report for whichever FOCUS dataset a file holds. */
-export type FocusAnyReport = FocusReport | ContractCommitmentReport | UnsupportedDatasetReport;
+export type FocusAnyReport = FocusReport | ContractCommitmentReport | SkuPriceReport;
 
-export interface UnsupportedDatasetReport {
-  dataset: Exclude<DatasetId, 'cost-and-usage' | 'contract-commitment'>;
-  rowCount: number;
-}
+/** Every FOCUS dataset FiceCal reads. */
+export type { DatasetId };
 
 export class FocusAnalyser {
   private parser: CsvParser;
@@ -95,6 +98,8 @@ export class FocusAnalyser {
       tokens: summariseTokens(this.aggregator!.tokenRows),
       contractApplied: this.aggregator!.contractApplied,
       lastChargePeriodEnd: this.aggregator!.lastChargePeriodEnd,
+      priceObservations: this.aggregator!.priceObservations(),
+      priceObservationsTruncated: this.aggregator!.priceObservationsTruncated,
     };
   }
 }
@@ -155,10 +160,8 @@ export class FocusDatasetRouter {
     if (!this.target) {
       const ds = detectDataset(r);
       if (ds === 'contract-commitment') this.target = new ContractCommitmentAnalyser();
-      else if (ds === 'sku-price') {
-        let rows = -1;
-        this.target = { addRecord: () => void rows++, finish: () => ({ dataset: 'sku-price', rowCount: rows }) };
-      } else this.target = new FocusAnalyser();
+      else if (ds === 'sku-price') this.target = new SkuPriceAnalyser();
+      else this.target = new FocusAnalyser();
     }
     this.target.addRecord(r);
   }

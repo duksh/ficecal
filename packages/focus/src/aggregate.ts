@@ -4,6 +4,10 @@
  */
 import { parseNumber } from './validate';
 import { addContractApplied, type AppliedTotals } from './contracts';
+import type { PriceObservation } from './skuPrices';
+
+/** Most distinct (SkuPriceId, currency, unit, period, prices) groups kept for the price check. */
+const MAX_PRICE_OBSERVATIONS = 50_000;
 
 export interface Money4 {
   ListCost: number;
@@ -65,6 +69,8 @@ export class FocusAggregator {
   readonly contractApplied: Record<string, AppliedTotals> = {};
   /** Latest ChargePeriodEnd seen: how far the usage data runs. */
   lastChargePeriodEnd: string | null = null;
+  priceObservationsTruncated = false;
+  private prices = new Map<string, PriceObservation>();
   private idx: Record<string, number> = {};
 
   constructor(header: string[]) {
@@ -116,6 +122,7 @@ export class FocusAggregator {
     if (this.idx.ContractApplied !== undefined) addContractApplied(this.contractApplied, g('ContractApplied'), currency);
     const cpe = g('ChargePeriodEnd');
     if (cpe && (this.lastChargePeriodEnd === null || cpe > this.lastChargePeriodEnd)) this.lastChargePeriodEnd = cpe;
+    if (category === 'Usage' && g('ChargeClass') !== 'Correction') this.observePrice(g, currency);
     const cds = g('CommitmentDiscountStatus');
     if (cds === 'Used') s.commitment.usedEffectiveCost += eff;
     if (cds === 'Unused') s.commitment.unusedEffectiveCost += eff;
@@ -136,6 +143,44 @@ export class FocusAggregator {
         SkuPriceDetails: details,
       });
     }
+  }
+
+  /**
+   * Record the unit prices charged on a Usage row. Prices are compared in the
+   * pricing currency when the row gives one (PricingCurrency and the
+   * PricingCurrency… unit prices), otherwise in the billing currency.
+   */
+  private observePrice(g: (c: string) => string, billingCurrency: string) {
+    const id = g('SkuPriceId');
+    if (!id) return;
+    const numOrNull = (v: string) => {
+      const n = parseNumber(v);
+      return n === null || Number.isNaN(n) ? null : n;
+    };
+    const pc = g('PricingCurrency');
+    const inPricing = pc !== '' && pc !== billingCurrency && g('PricingCurrencyListUnitPrice') + g('PricingCurrencyContractedUnitPrice') !== '';
+    const list = numOrNull(inPricing ? g('PricingCurrencyListUnitPrice') : g('ListUnitPrice'));
+    const contracted = numOrNull(inPricing ? g('PricingCurrencyContractedUnitPrice') : g('ContractedUnitPrice'));
+    if (list === null && contracted === null) return;
+    const o: Omit<PriceObservation, 'pricingQuantity' | 'rows'> = {
+      skuPriceId: id, currency: inPricing ? pc : billingCurrency, unit: g('PricingUnit'), chargePeriodStart: g('ChargePeriodStart'),
+      listUnitPrice: list, contractedUnitPrice: contracted,
+    };
+    const k = [o.skuPriceId, o.currency, o.unit, o.chargePeriodStart, list, contracted].join('\u0000');
+    let x = this.prices.get(k);
+    if (!x) {
+      if (this.prices.size >= MAX_PRICE_OBSERVATIONS) {
+        this.priceObservationsTruncated = true;
+        return;
+      }
+      this.prices.set(k, (x = { ...o, pricingQuantity: 0, rows: 0 }));
+    }
+    x.rows++;
+    x.pricingQuantity += numOrNull(g('PricingQuantity')) ?? 0;
+  }
+
+  priceObservations(): PriceObservation[] {
+    return [...this.prices.values()];
   }
 
   summaries(): CurrencySummary[] {

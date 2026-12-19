@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FocusExplorer } from '../src/screens/FocusExplorer';
 
@@ -10,6 +10,7 @@ afterEach(cleanup);
 
 const SAMPLE = readFileSync(resolve(__dirname, '../public/samples/focus-1.5-sample.csv'), 'utf8');
 const CC_SAMPLE = readFileSync(resolve(__dirname, '../public/samples/focus-1.5-contract-commitment-sample.csv'), 'utf8');
+const SP_SAMPLE = readFileSync(resolve(__dirname, '../public/samples/focus-1.5-sku-price-sample.csv'), 'utf8');
 const csvFile = (text: string, name = 'bill.csv') => new File([text], name, { type: 'text/csv' });
 
 describe('<FocusExplorer />', () => {
@@ -71,9 +72,24 @@ describe('<FocusExplorer />', () => {
     expect(screen.getByText(/Add the matching Cost and Usage file/)).toBeTruthy();
   });
 
-  it('recognises a SKU Price file and says it is not analysed yet', async () => {
+  it('reads a SKU Price file on its own: negotiated rates and price changes as of a chosen date', async () => {
     render(<FocusExplorer />);
-    await userEvent.upload(screen.getByLabelText('Choose CSV or Parquet files'), csvFile('SkuPriceId,UnitPrice,PricingUnit\np1,0.1,Hours\n', 'prices.csv'));
-    expect((await screen.findByRole('alert')).textContent).toMatch(/SKU Price file/);
+    await userEvent.upload(screen.getByLabelText('Choose CSV or Parquet files'), csvFile(SP_SAMPLE, 'prices.csv'));
+    expect(await screen.findByText(/valid FOCUS 1.5 SKU Price file/)).toBeTruthy();
+    expect(screen.getByText(/25/, { selector: 'strong' })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Prices as of'), { target: { value: '2025-12-01' } });
+    expect(screen.getByRole('heading', { name: 'Your negotiated rates on 2025-12-01' })).toBeTruthy();
+    expect(screen.getAllByText('Upcoming')).toHaveLength(2);
+    expect(screen.queryByRole('heading', { name: 'Were you charged the listed price?' })).toBeNull();
+  });
+
+  it('checks the charged prices against the price list when usage is loaded too', async () => {
+    render(<FocusExplorer />);
+    await userEvent.upload(screen.getByLabelText('Choose CSV or Parquet files'), [csvFile(SAMPLE, 'usage.csv'), csvFile(SP_SAMPLE, 'prices.csv')]);
+    expect(await screen.findByRole('heading', { name: 'Were you charged the listed price?' })).toBeTruthy();
+    const headline = (re: RegExp) => (_: string, el: Element | null) => !!el?.classList.contains('headline') && re.test(el.textContent ?? '');
+    expect(screen.getByText(headline(/2 charged prices differ from the price list, a difference of \+USD 16\.56/))).toBeTruthy();
+    expect(screen.getByText(/Not in the price list: k8s-mgmt-std/)).toBeTruthy();
+    expect((screen.getByLabelText('Prices as of') as HTMLInputElement).value).toBe('2025-12-01');
   });
 });

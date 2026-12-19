@@ -76,7 +76,6 @@ export interface RowIssue {
 const NUMERIC = /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE]-?\d+)?$/;
 const DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 const CURRENCY = /^[A-Z]{3}$/;
-const CURRENCY_COLUMNS = new Set(['BillingCurrency', 'PricingCurrency']);
 const MAX_EXAMPLES = 5;
 
 export const parseNumber = (v: string): number | null => (v === '' ? null : NUMERIC.test(v) ? Number(v) : NaN);
@@ -86,12 +85,14 @@ export class RowValidator {
   private issues = new Map<string, RowIssue>();
   private readonly cols: { index: number; col: FocusColumn }[];
   private readonly categoryIndex: number;
+  private readonly currencyCategoryIndex: number;
 
   constructor(header: string[], dataset: FocusDataset = CU) {
     this.cols = header
       .map((h, index) => ({ index, col: dataset.byId.get(h.trim()) }))
       .filter((x): x is { index: number; col: FocusColumn } => !!x.col);
     this.categoryIndex = header.findIndex((h) => h.trim() === 'ServiceCategory');
+    this.currencyCategoryIndex = header.findIndex((h) => h.trim() === 'PricingCurrencyCategory');
   }
 
   check(row: string[], rowNumber: number): void {
@@ -126,7 +127,11 @@ export class RowValidator {
         if (allowed && !allowed.includes(v))
           this.add('allowed-values', col.id, 'error', `${col.id} is not a listed subcategory of its ServiceCategory.`, rowNumber, `${cat} / ${v}`);
       }
-      if (CURRENCY_COLUMNS.has(col.id) && !CURRENCY.test(v))
+      // BillingCurrency is always a national currency. PricingCurrency may be a provider's
+      // consumption currency (e.g. "Credit"), so it is held to ISO 4217 only when the row
+      // says it is payable (FOCUS 1.5 CurrencyFormat, PricingCurrencyCategory).
+      const national = col.id === 'BillingCurrency' || (col.id === 'PricingCurrency' && row[this.currencyCategoryIndex] === 'Payable');
+      if (national && !CURRENCY.test(v))
         this.add('currency', col.id, 'error', `${col.id} must be a three-letter ISO 4217 code, like USD.`, rowNumber, v);
     }
   }
