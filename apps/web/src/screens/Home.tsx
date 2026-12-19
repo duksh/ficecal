@@ -1,0 +1,43 @@
+export function Home() {
+  return (
+    <section className="screen" aria-labelledby="home-title">
+      <header className="screen-head">
+        <h1 id="home-title">What do you want to find out?</h1>
+        <p>
+          FiceCal helps you decide whether cloud and AI spending is worth it: in cost, in carbon, and for your people. It follows the
+          FinOps Foundation's <abbr title="FinOps Open Cost and Usage Specification">FOCUS</abbr> 1.5 standard.
+        </p>
+      </header>
+      <ul className="cards">
+        <li>
+          <a className="card" href="#/use-case">
+            <h2>Is this AI use case worth it?</h2>
+            <p>Cost per task and per successful outcome, against doing it by hand. Takes about 3 minutes.</p>
+            <span className="card-for">For business owners, managers and executives</span>
+          </a>
+        </li>
+        <li>
+          <a className="card soon" href="#/focus">
+            <h2>Where is our cloud and AI money going?</h2>
+            <p>Analyse a FOCUS billing export privately in your browser.</p>
+            <span className="card-for">For FinOps and DevOps practitioners · coming soon</span>
+          </a>
+        </li>
+        <li>
+          <a className="card soon" href="#/investment">
+            <h2>What is the real return, including people?</h2>
+            <p>Naive ROI versus Workforce-Adjusted ROI.</p>
+            <span className="card-for">For CFOs and boards · coming soon</span>
+          </a>
+        </li>
+        <li>
+          <a className="card soon" href="#/lab">
+            <h2>Can I check and reproduce the model?</h2>
+            <p>Assumptions, sensitivity and saved scenarios.</p>
+            <span className="card-for">For researchers and expert reviewers · coming soon</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+  );
+}

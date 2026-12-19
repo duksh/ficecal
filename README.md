@@ -6,7 +6,7 @@ FiceCal v2 is the research artefact for the DBA study *"Implementation of a Fram
 
 FiceCal v1 remains live at <https://duksh.github.io>. v2 will be published at `/v2`.
 
-> Status: **Phase 0, foundations.** The calculation engine and its tests are in place. The web app arrives in Phase 1.
+> Status: **Phase 1 preview.** Engine + web app with the AI Use-Case Check. Live at <https://duksh.github.io/ficecal/> (deployed from `develop`).
 
 ## What's here
 
@@ -17,6 +17,7 @@ packages/engine   Pure TypeScript calculation engine (no UI, no network), fully 
   wtcv/           Workforce-Adjusted ROI (reproduces proposal Table 2)
   carbon/         operational + embodied kgCO2e, region comparison
   scenario/       versioned, SHA-256-sealed scenario files
+apps/web          Vite + React web app (no analytics, no server)
 packages/data     Reference data, each file with source + date (Google 2025 grid carbon, assumptions)
 docs/             Model specification, architecture decisions
 ```
@@ -29,6 +30,7 @@ You need Node.js 20 or later.
 npm install
 npm run check      # type-check + run all tests
 npm run test:watch # re-run tests as you edit
+npm run dev        # run the web app locally at http://localhost:5173/ficecal/
 ```
 
 ## Key documents
