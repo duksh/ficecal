@@ -1,8 +1,16 @@
 {
   "name": "@ficecal/focus",
   "version": "0.1.0",
-  "description": "FOCUS 1.5 Cost and Usage column definitions, streaming CSV reader, validator and aggregations. Pure TypeScript, no network.",
+  "description": "FOCUS 1.5 Cost and Usage column definitions, streaming CSV and Parquet readers, validator and aggregations. Runs in the browser, no network.",
   "type": "module",
   "main": "src/index.ts",
-  "private": true
+  "private": true,
+  "dependencies": {
+    "hyparquet": "^1.35.2",
+    "hyparquet-compressors": "^1.1.5"
+  },
+  "devDependencies": {
+    "hyparquet-writer": "^0.18.10"
+  },
+  "sideEffects": false
 }

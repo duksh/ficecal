@@ -268,7 +268,9 @@ A scenario is a JSON envelope containing:
 
 *Tests:* `packages/focus/test` (22). These include every official FOCUS 1.5 AI example dataset (`ai_model_billing`, `ai_prompt_caching`), with expected values computed independently in Python, and the synthetic sample shipped with the app. The sample (`apps/web/public/samples/focus-1.5-sample.csv`, built by `scripts/make-focus-sample.mjs`) uses the spec's fictional providers and invented prices.
 
-**Planned:** Parquet files through DuckDB-WASM, the Contract Commitment and SKU Price datasets, and the official requirements-model rules.
+**Parquet (M7).** `packages/focus/src/parquet.ts` reads Apache Parquet with hyparquet and hyparquet-compressors. Both are pure JavaScript under the MIT licence, about 100 kB together, and are used instead of DuckDB-WASM, which would add tens of MB of WebAssembly. The file type is decided by its first four bytes (`PAR1`), not by its name. Each row group is read in turn. Each value becomes the text a CSV export would hold: timestamps become ISO 8601 UTC, and maps and structs become JSON. The values then pass through the same `FocusAnalyser`, so CSV and Parquet give identical reports. This is tested by converting every official example file and the app sample to typed Parquet (DOUBLE, TIMESTAMP, JSON, STRING, with several row groups) and comparing the reports (`packages/focus/test/parquet.test.ts`).
+
+**Planned:** the Contract Commitment and SKU Price datasets, and the official requirements-model rules.
 
 ## 7b. Sensitivity and Monte Carlo — `core/uncertainty.ts` (Model Lab)
 

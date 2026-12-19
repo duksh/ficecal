@@ -45,6 +45,11 @@ export class FocusAnalyser {
     this.parser.feed(chunk);
   }
 
+  /** Add one record (header first, then rows) that was read some other way, e.g. from Parquet. */
+  addRecord(r: string[]) {
+    this.onRecord(r);
+  }
+
   private onRecord(r: string[]) {
     if (!this.header) {
       this.header = r;

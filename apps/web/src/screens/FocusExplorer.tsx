@@ -63,22 +63,22 @@ export function FocusExplorer() {
         }}
       >
         <h2>1. Choose a FOCUS file</h2>
-        <p>Drag a CSV file here, or:</p>
+        <p>Drag a CSV or Parquet file here, or:</p>
         <p className="dz-actions">
-          <input id="fx-file" ref={input} className="visually-hidden" type="file" accept=".csv,text/csv"
+          <input id="fx-file" ref={input} className="visually-hidden" type="file" accept=".csv,text/csv,.parquet"
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) void run(f);
               e.target.value = '';
             }} />
-          <label className="button-like" htmlFor="fx-file">Choose CSV file</label>
+          <label className="button-like" htmlFor="fx-file">Choose CSV or Parquet file</label>
           <button type="button" className="secondary" onClick={trySample}>Try the sample file</button>
         </p>
         <details className="why">
           <summary>Where do I get a FOCUS file?</summary>
           <ul>
-            <li><strong>Google Cloud:</strong> set up the FOCUS export to BigQuery, query the FOCUS view for one billing month, and save the result as CSV.</li>
-            <li><strong>AWS:</strong> create a FOCUS data export in Billing and Cost Management (Data Exports), then download a CSV part.</li>
+            <li><strong>Google Cloud:</strong> set up the FOCUS export to BigQuery, query the FOCUS view for one billing month, and save the result as CSV or export it to Parquet.</li>
+            <li><strong>AWS:</strong> create a FOCUS data export in Billing and Cost Management (Data Exports), then download a CSV or Parquet part.</li>
             <li><strong>Azure:</strong> in Cost Management, create a FOCUS cost export and download the CSV.</li>
           </ul>
           <p className="note">
