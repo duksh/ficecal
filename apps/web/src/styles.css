@@ -175,3 +175,9 @@ table.data tr.strong th, table.data tr.strong td { font-weight: 700; }
 .carbon .barlist { margin-top: 1rem; }
 .carbon .barlist li.chosen .bl-label { font-weight: 700; }
 .carbon .barlist li.chosen .bl-bar span { background: var(--warn); }
+
+/* Price catalogue */
+.price-picker { margin-bottom: .5rem; }
+.price-source .warn { color: var(--warn); font-weight: 600; }
+.model-compare h3 { margin-top: 1rem; }
+table.data tr.chosen th, table.data tr.chosen td { font-weight: 700; background: var(--bg); }

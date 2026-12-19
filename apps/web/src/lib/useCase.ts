@@ -33,6 +33,8 @@ export interface UseCaseInputs {
   currency: string;
   /** One-off build/integration cost, local currency. */
   setupCost: number;
+  /** Catalogue entry the prices came from (provider|displayName), if any. */
+  priceModel?: string;
   /** Optional carbon inputs (AAPGF Layer 4). */
   carbon?: CarbonInputs;
 }
