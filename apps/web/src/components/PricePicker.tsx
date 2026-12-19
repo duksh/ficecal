@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { PRICES, PRICES_NOT_INCLUDED, STALE_AFTER_DAYS, ageInDays, compareModels, isStale, priceKey, type PriceEntry } from '../lib/prices';
-import type { UseCaseInputs } from '../lib/useCase';
+import { totalCalls, type UseCaseInputs } from '../lib/useCase';
 import { money } from '../lib/format';
 
 interface Props {
@@ -64,7 +64,7 @@ export function ModelComparison({ inputs }: { inputs: UseCaseInputs }) {
     <div className="model-compare">
       <h3>Same task on other models</h3>
       <p className="hint">
-        Token cost per task with your current token mix and {inputs.callsPerTask} calls. A cheaper model may need more calls, more tokens or more human
+        Token cost per task with your current token mix and {totalCalls(inputs)} calls. A cheaper model may need more calls, more tokens or more human
         redo, so test before switching. Models with different tokenizers count the same text differently.
       </p>
       <div className="table-scroll">

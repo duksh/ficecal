@@ -78,3 +78,30 @@ describe('Cache cost efficiency in the Use-Case Check', () => {
     expect(r.cacheCostEfficiency).toBeCloseTo(0, 10);
   });
 });
+
+describe('Big-T in the Use-Case Check', () => {
+  it('worked example is T(n·k) with 6 calls; results unchanged by agent depth 1', () => {
+    const r = evaluateUseCase(EXAMPLE_INPUTS);
+    expect(r.bigT).toBe('T(n·k)');
+    expect(r.totalCalls).toBe(6);
+    expect(r.tokenCostPerTask).toBeCloseTo(0.13284 * 46, 6);
+  });
+  it('agent depth 2 doubles calls and token cost; without a hard stop it is T(∞) and the first action is a hard stop', () => {
+    const r1 = evaluateUseCase(EXAMPLE_INPUTS);
+    const r = evaluateUseCase({ ...EXAMPLE_INPUTS, agentDepth: 2, hasHardLimit: false });
+    expect(r.totalCalls).toBe(12);
+    expect(r.tokenCostPerTask).toBeCloseTo(2 * r1.tokenCostPerTask, 8);
+    expect(r.bigT).toBe('T(∞)');
+    expect(r.actions[0]!.id).toBe('hard-limit');
+    expect(r.actions[0]!.deltaPerTask).toBeUndefined();
+  });
+  it('demand path: 12 months at 5 %/month; month 1 total AI cost = tasks × TCA per task', () => {
+    const r = evaluateUseCase(EXAMPLE_INPUTS);
+    expect(r.demand).toHaveLength(12);
+    expect(r.demand[0]!.totalAiCost).toBeCloseTo(EXAMPLE_INPUTS.tasksPerMonth * r.tcaPerTask.value, 6);
+    expect(r.demand[11]!.totalAiCost / r.demand[0]!.totalAiCost).toBeCloseTo(1.05 ** 11, 8);
+  });
+  it('rejects agent depth below 1', () => {
+    expect(() => evaluateUseCase({ ...EXAMPLE_INPUTS, agentDepth: 0 })).toThrow(InputError);
+  });
+});
