@@ -105,10 +105,11 @@ export function reconcileInvoices(invoices: Invoice[], usage: UsageInvoiceTotal[
 
 /** Totals by invoice status and currency: what is owed (Issued), provisional (Open) and cancelled (Voided). */
 export function invoiceTotalsByStatus(invoices: Invoice[]): Record<string, Record<string, number>> {
-  const out: Record<string, Record<string, number>> = {};
+  // Null-prototype maps: statuses and currencies come from the file, so a key such as "__proto__" must stay an ordinary key.
+  const out: Record<string, Record<string, number>> = Object.create(null);
   for (const inv of invoices)
     for (const [cur, v] of Object.entries(inv.totals)) {
-      const s = (out[inv.status] ??= {});
+      const s = (out[inv.status] ??= Object.create(null) as Record<string, number>);
       s[cur] = (s[cur] ?? 0) + v;
     }
   return out;

@@ -115,3 +115,12 @@ describe('FOCUS 1.5 Billing Period', () => {
     expect(finalityOf(null)).toBe('unknown');
   });
 });
+
+describe('file values used as keys', () => {
+  it('keeps "__proto__" an ordinary status and leaves Object.prototype alone', () => {
+    const base = { issuer: 'A', issueDate: '', dueDate: '', paymentTerms: '', adjusts: null, billingPeriodStart: '', billingPeriodEnd: '', byChargeCategory: {}, paymentTotals: {}, purchaseOrders: [], lines: 1 };
+    const out = invoiceTotalsByStatus([{ ...base, invoiceId: 'X', status: '__proto__', totals: { polluted: 1 } }]);
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    expect(out['__proto__']!.polluted).toBe(1);
+  });
+});
