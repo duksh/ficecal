@@ -2,6 +2,9 @@
 // Cost and Usage file for trying the FOCUS Explorer. Provider and model names
 // are the fictional ones the FOCUS specification itself uses ("Aura Web",
 // "Solora AI"). Prices are invented and are not any real provider's prices.
+// It also builds focus-1.5-contract-commitment-sample.csv (the matching FOCUS
+// Contract Commitment dataset) and fills ContractApplied in the usage rows so
+// the Explorer can show how far each commitment has been fulfilled.
 // Run: node scripts/make-focus-sample.mjs
 import { writeFileSync } from 'node:fs';
 
@@ -11,7 +14,7 @@ const COLS = ['BilledCost','BillingAccountId','BillingAccountName','BillingCurre
   'ConsumedQuantity','ConsumedUnit','ContractedCost','ContractedUnitPrice','EffectiveCost','HostProviderName',
   'InvoiceIssuerName','ListCost','ListUnitPrice','PricingCategory','PricingQuantity','PricingUnit','RegionId','RegionName',
   'ResourceId','ResourceName','ServiceCategory','ServiceName','ServiceProviderName','ServiceSubcategory','SkuId','SkuMeter',
-  'SkuPriceDetails','SkuPriceId','SubAccountId','SubAccountName','Tags','x_Environment'];
+  'SkuPriceDetails','SkuPriceId','SubAccountId','SubAccountName','Tags','ContractApplied','x_Environment'];
 
 const months = [['2025-10-01T00:00:00Z','2025-11-01T00:00:00Z'],['2025-11-01T00:00:00Z','2025-12-01T00:00:00Z']];
 const NEG = 0.9; // 10% negotiated discount on the contract
@@ -99,7 +102,53 @@ months.forEach((m, i) => {
     ServiceCategory: 'AI and Machine Learning', ServiceSubcategory: 'Generative AI', ServiceName: 'Solora Generative AI API', Tags: '{}', x_Environment: '' });
 });
 
+// ContractApplied: Aura Web usage counts towards a 1-year spend agreement (cost);
+// Solora tokens draw down a prepaid token pack (quantity, in millions of tokens).
+const CONTRACT = 'AGR-EXAMPLE-2025';
+for (const r of rows) {
+  if (r.ChargeCategory !== 'Usage') continue;
+  if (r.ServiceCategory === 'AI and Machine Learning')
+    r.ContractApplied = JSON.stringify({ Elements: [{ ContractId: CONTRACT, ContractCommitmentId: 'CMT-TOKENS-Q4', ContractCommitmentAppliedQuantity: r.PricingQuantity, ContractCommitmentAppliedUnit: '1000000 Tokens' }] });
+  else if (Number(r.BilledCost) > 0)
+    r.ContractApplied = JSON.stringify({ Elements: [{ ContractId: CONTRACT, ContractCommitmentId: 'CMT-SPEND-FY26', ContractCommitmentAppliedCost: r.BilledCost }] });
+}
+
 const esc = (v) => { const s = v === undefined || v === null ? '' : String(v); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 const csv = [COLS.join(','), ...rows.map((r) => COLS.map((c) => esc(r[c])).join(','))].join('\n') + '\n';
 writeFileSync(new URL('../apps/web/public/samples/focus-1.5-sample.csv', import.meta.url), csv);
 console.log(`${rows.length} rows written`);
+
+// Matching Contract Commitment dataset (FOCUS 1.5), same fictional provider names.
+const CC_COLS = ['BillingCurrency','ContractCommitmentApplicability','ContractCommitmentBenefitCategory','ContractCommitmentCategory',
+  'ContractCommitmentCost','ContractCommitmentCreated','ContractCommitmentDescription','ContractCommitmentDiscountPercentage',
+  'ContractCommitmentDurationType','ContractCommitmentFulfillmentInterval','ContractCommitmentId','ContractCommitmentLastUpdated',
+  'ContractCommitmentLifecycleStatus','ContractCommitmentModel','ContractCommitmentOfferCategory','ContractCommitmentPaymentInterval',
+  'ContractCommitmentPaymentModel','ContractCommitmentPaymentUpfrontPercentage','ContractCommitmentPeriodEnd','ContractCommitmentPeriodStart',
+  'ContractCommitmentQuantity','ContractCommitmentType','ContractCommitmentUnit','ContractId','ContractPeriodEnd','ContractPeriodStart',
+  'InvoiceIssuerName','PricingCurrency','PricingCurrencyContractCommitmentCost','ServiceProviderName'];
+const cc = (o) => ({ BillingCurrency: 'USD', ContractId: CONTRACT, ContractPeriodStart: '2025-10-01T00:00:00Z', ContractPeriodEnd: '2026-10-01T00:00:00Z',
+  InvoiceIssuerName: 'Aura Web', PricingCurrency: 'USD', ContractCommitmentCreated: '2025-09-15T09:00:00Z', ContractCommitmentLastUpdated: '2025-09-15T09:00:00Z', ...o });
+const ccRows = [
+  cc({ ContractCommitmentId: 'CMT-SPEND-FY26', ContractCommitmentDescription: '1-year spend agreement, all Aura Web services', ContractCommitmentType: 'Enterprise Spend Agreement',
+    ContractCommitmentCategory: 'Spend', ContractCommitmentModel: 'Discontinuous', ContractCommitmentBenefitCategory: 'Discount', ContractCommitmentOfferCategory: 'Negotiated',
+    ContractCommitmentFulfillmentInterval: 'Full Period', ContractCommitmentDurationType: '1 Year', ContractCommitmentPaymentModel: 'No Upfront', ContractCommitmentPaymentInterval: 'Monthly',
+    ContractCommitmentPaymentUpfrontPercentage: 0, ContractCommitmentCost: 13000, PricingCurrencyContractCommitmentCost: 13000, ContractCommitmentQuantity: '', ContractCommitmentUnit: '',
+    ContractCommitmentDiscountPercentage: 0.1, ContractCommitmentPeriodStart: '2025-10-01T00:00:00Z', ContractCommitmentPeriodEnd: '2026-10-01T00:00:00Z',
+    ContractCommitmentLifecycleStatus: 'Active', ContractCommitmentApplicability: JSON.stringify({ IsGlobalScope: true }), ServiceProviderName: 'Aura Web' }),
+  cc({ ContractCommitmentId: 'CMT-TOKENS-Q4', ContractCommitmentDescription: 'Prepaid Solora token pack, Q4', ContractCommitmentType: 'API Credit Pack',
+    ContractCommitmentCategory: 'Usage', ContractCommitmentModel: 'Discontinuous', ContractCommitmentBenefitCategory: 'Entitlement', ContractCommitmentOfferCategory: 'Public',
+    ContractCommitmentFulfillmentInterval: 'Transactional', ContractCommitmentDurationType: '3 Months', ContractCommitmentPaymentModel: 'All Upfront', ContractCommitmentPaymentInterval: 'One-Time',
+    ContractCommitmentPaymentUpfrontPercentage: 1, ContractCommitmentCost: 5000, PricingCurrencyContractCommitmentCost: 5000, ContractCommitmentQuantity: 2500, ContractCommitmentUnit: '1000000 Tokens',
+    ContractCommitmentDiscountPercentage: 0.2, ContractCommitmentPeriodStart: '2025-10-01T00:00:00Z', ContractCommitmentPeriodEnd: '2026-01-01T00:00:00Z',
+    ContractCommitmentLifecycleStatus: 'Active', ContractCommitmentApplicability: JSON.stringify({ InclusionOperator: 'Or', Inclusions: [{ Dimension: 'ServiceCategory', Operator: 'In', Values: ['AI and Machine Learning'] }] }),
+    ServiceProviderName: 'Solora AI' }),
+  cc({ ContractCommitmentId: 'CMT-SUPPORT-26', ContractCommitmentDescription: 'Business support plan from January', ContractCommitmentType: 'Support Plan',
+    ContractCommitmentCategory: 'Spend', ContractCommitmentModel: 'Discontinuous', ContractCommitmentBenefitCategory: 'Other', ContractCommitmentOfferCategory: 'Public',
+    ContractCommitmentFulfillmentInterval: 'Annual', ContractCommitmentDurationType: '1 Year', ContractCommitmentPaymentModel: 'No Upfront', ContractCommitmentPaymentInterval: 'Monthly',
+    ContractCommitmentPaymentUpfrontPercentage: 0, ContractCommitmentCost: 6000, PricingCurrencyContractCommitmentCost: 6000, ContractCommitmentQuantity: '', ContractCommitmentUnit: '',
+    ContractCommitmentDiscountPercentage: '', ContractCommitmentPeriodStart: '2026-01-01T00:00:00Z', ContractCommitmentPeriodEnd: '2027-01-01T00:00:00Z',
+    ContractCommitmentLifecycleStatus: 'Pending', ContractCommitmentApplicability: JSON.stringify({ IsGlobalScope: true }), ServiceProviderName: 'Aura Web' }),
+];
+const ccCsv = [CC_COLS.join(','), ...ccRows.map((r) => CC_COLS.map((c) => esc(r[c])).join(','))].join('\n') + '\n';
+writeFileSync(new URL('../apps/web/public/samples/focus-1.5-contract-commitment-sample.csv', import.meta.url), ccCsv);
+console.log(`${ccRows.length} contract commitments written`);

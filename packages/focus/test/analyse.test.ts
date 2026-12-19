@@ -31,7 +31,8 @@ describe('header check', () => {
 });
 
 describe('official FOCUS 1.5 example datasets', () => {
-  const files = readdirSync(FIX).filter((f) => f.endsWith('.csv'));
+  // Cost and Usage examples only; the Contract Commitment examples are in contracts.test.ts.
+  const files = readdirSync(FIX).filter((f) => f.endsWith('.csv') && !f.startsWith('contract_commitment'));
 
   it.each(files)('%s: reads, has all mandatory columns and passes row checks', (f) => {
     const r = analyseFocusCsv(load(f));

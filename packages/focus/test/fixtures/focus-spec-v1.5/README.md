@@ -5,6 +5,7 @@ repository, tag `v1.5` (commit 09d09ab):
 
 - `specification/data/ai_model_billing/*.csv`
 - `specification/data/ai_prompt_caching/*.csv`
+- `specification/data/contract_commitments/*.csv` (Contract Commitment dataset)
 
 Source: https://github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS_Spec
 Licence: CC-BY-4.0. Copyright (c) Joint Development Foundation Projects, LLC,

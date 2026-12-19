@@ -1,0 +1,361 @@
+{
+ "source": "FOCUS Specification v1.5, Contract Commitment dataset (github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS_Spec, tag v1.5, commit 09d09ab)",
+ "license": "CC-BY-4.0. Copyright (c) Joint Development Foundation Projects, LLC, FOCUS Series and its contributors. Extracted unmodified apart from removing Markdown links.",
+ "retrieved": "2026-12-19",
+ "focusVersion": "1.5",
+ "dataset": "Contract Commitment",
+ "columns": [
+  {
+   "id": "BillingCurrency",
+   "displayName": "Billing Currency",
+   "description": "Represents the currency of a contract commitment.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.3"
+  },
+  {
+   "id": "ContractCommitmentApplicability",
+   "displayName": "Contract Commitment Applicability",
+   "description": "A structured definition of the specific entities to which a contract commitment applies, including inclusion/exclusion logic and applicability percentages.",
+   "columnType": "Dimension / Metric",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "JSON",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "ContractCommitmentBenefitCategory",
+   "displayName": "Contract Commitment Benefit Category",
+   "description": "Defines the primary value or advantage received for a contract commitment.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.4",
+   "allowedValues": [
+    "Discount",
+    "Entitlement",
+    "Availability",
+    "Other"
+   ]
+  },
+  {
+   "id": "ContractCommitmentCategory",
+   "displayName": "Contract Commitment Category",
+   "description": "Represents the highest-level classification of a contract commitment based on the nature of how it is applied to a charge.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.3",
+   "allowedValues": [
+    "Spend",
+    "Usage"
+   ]
+  },
+  {
+   "id": "ContractCommitmentCost",
+   "displayName": "Contract Commitment Cost",
+   "description": "The monetary value of the contract commitment.",
+   "columnType": "Metric",
+   "featureLevel": "Mandatory",
+   "allowsNulls": true,
+   "dataType": "Decimal",
+   "versionIntroduced": "1.3"
+  },
+  {
+   "id": "ContractCommitmentCreated",
+   "displayName": "Contract Commitment Created",
+   "description": "The timestamp when the contract commitment record was first created.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "Date/Time",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "ContractCommitmentDescription",
+   "displayName": "Contract Commitment Description",
+   "description": "The self-contained summary of the contract commitment's terms.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.3"
+  },
+  {
+   "id": "ContractCommitmentDiscountPercentage",
+   "displayName": "Contract Commitment Discount Percentage",
+   "description": "The effective percentage reduction applied to the list price of resources or services covered by a contract commitment.",
+   "columnType": "Metric",
+   "featureLevel": "Mandatory",
+   "allowsNulls": true,
+   "dataType": "Decimal",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "ContractCommitmentDurationType",
+   "displayName": "Contract Commitment Duration Type",
+   "description": "Represents the categorical length of the contract commitment offering.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "ContractCommitmentFulfillmentInterval",
+   "displayName": "Contract Commitment Fulfillment Interval",
+   "description": "Represents the specific period used to measure and reset the fulfillment of a contract commitment.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.4",
+   "allowedValues": [
+    "Hourly",
+    "Daily",
+    "Weekly",
+    "Monthly",
+    "Quarterly",
+    "Semi-Annual",
+    "Annual",
+    "Full Period",
+    "Transactional",
+    "Custom"
+   ]
+  },
+  {
+   "id": "ContractCommitmentId",
+   "displayName": "Contract Commitment ID",
+   "description": "A service-provider-assigned identifier describing a single contract term agreed between a service provider and a customer.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.3"
+  },
+  {
+   "id": "ContractCommitmentLastUpdated",
+   "displayName": "Contract Commitment Last Updated",
+   "description": "The timestamp when the contract commitment record was last updated.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "Date/Time",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "ContractCommitmentLifecycleStatus",
+   "displayName": "Contract Commitment Lifecycle Status",
+   "description": "The current lifecycle state of a contract commitment.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.4",
+   "allowedValues": [
+    "Proposed",
+    "Pending",
+    "Active",
+    "Exhausted",
+    "Expired",
+    "Canceled",
+    "Superseded"
+   ]
+  },
+  {
+   "id": "ContractCommitmentModel",
+   "displayName": "Contract Commitment Model",
+   "description": "Represents the operational behavior and consumption flexibility of a contract commitment.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.4",
+   "allowedValues": [
+    "Continuous",
+    "Discontinuous"
+   ]
+  },
+  {
+   "id": "ContractCommitmentOfferCategory",
+   "displayName": "Contract Commitment Offer Category",
+   "description": "Indicates whether the pricing and terms of a contract commitment are based on a standard, publicly accessible offering or have been specifically brokered through private negotiation.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.4",
+   "allowedValues": [
+    "Public",
+    "Negotiated"
+   ]
+  },
+  {
+   "id": "ContractCommitmentPaymentInterval",
+   "displayName": "Contract Commitment Payment Interval",
+   "description": "Represents the frequency by which a contract commitment is invoiced.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.4",
+   "allowedValues": [
+    "One-Time",
+    "Monthly",
+    "Quarterly",
+    "Semi-Annual",
+    "Annual",
+    "Custom"
+   ]
+  },
+  {
+   "id": "ContractCommitmentPaymentModel",
+   "displayName": "Contract Commitment Payment Model",
+   "description": "Defines the financial settlement structure of a contract commitment.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.4",
+   "allowedValues": [
+    "No Upfront",
+    "Partial Upfront",
+    "All Upfront"
+   ]
+  },
+  {
+   "id": "ContractCommitmentPaymentUpfrontPercentage",
+   "displayName": "Contract Commitment Payment Upfront Percentage",
+   "description": "Represents the portion of the total Contract Commitment Cost paid at the start of the duration of a contract commitment.",
+   "columnType": "Metric",
+   "featureLevel": "Conditional",
+   "allowsNulls": false,
+   "dataType": "Decimal",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "ContractCommitmentPeriodEnd",
+   "displayName": "Contract Commitment Period End",
+   "description": "The exclusive end bound of a contract commitment period.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "Date/Time",
+   "versionIntroduced": "1.3"
+  },
+  {
+   "id": "ContractCommitmentPeriodStart",
+   "displayName": "Contract Commitment Period Start",
+   "description": "The inclusive start bound of a contract commitment period.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "Date/Time",
+   "versionIntroduced": "1.3"
+  },
+  {
+   "id": "ContractCommitmentQuantity",
+   "displayName": "Contract Commitment Quantity",
+   "description": "The amount associated with the contract commitment.",
+   "columnType": "Metric",
+   "featureLevel": "Mandatory",
+   "allowsNulls": true,
+   "dataType": "Decimal",
+   "versionIntroduced": "1.3"
+  },
+  {
+   "id": "ContractCommitmentType",
+   "displayName": "Contract Commitment Type",
+   "description": "A service-provider-assigned name to identify the type of contract commitment.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.3"
+  },
+  {
+   "id": "ContractCommitmentUnit",
+   "displayName": "Contract Commitment Unit",
+   "description": "A service-provider-specified measurement unit for the amount declared in Contract Commitment Quantity.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.3"
+  },
+  {
+   "id": "ContractId",
+   "displayName": "Contract ID",
+   "description": "A service-provider-assigned identifier for a contract describing the agreed terms between a service provider and a customer.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.3"
+  },
+  {
+   "id": "ContractPeriodEnd",
+   "displayName": "Contract Period End",
+   "description": "The exclusive end bound of a contract period.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "Date/Time",
+   "versionIntroduced": "1.3"
+  },
+  {
+   "id": "ContractPeriodStart",
+   "displayName": "Contract Period Start",
+   "description": "The inclusive start bound of a contract period.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "Date/Time",
+   "versionIntroduced": "1.3"
+  },
+  {
+   "id": "InvoiceIssuerName",
+   "displayName": "Invoice Issuer Name",
+   "description": "The name of the entity responsible for invoicing for the contract commitment.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "PricingCurrency",
+   "displayName": "Pricing Currency",
+   "description": "The national or consumption currency denomination that the Contract Commitment Cost was priced in.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "PricingCurrencyContractCommitmentCost",
+   "displayName": "Pricing Currency Contract Commitment Cost",
+   "description": "The monetary value of the contract commitment in the Pricing Currency.",
+   "columnType": "Metric",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "Decimal",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "ServiceProviderName",
+   "displayName": "Service Provider Name",
+   "description": "The name of the entity that provides the contract commitment.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.4"
+  }
+ ]
+}

@@ -3,6 +3,7 @@
  * Amounts are kept separate per BillingCurrency: adding USD to EUR is wrong.
  */
 import { parseNumber } from './validate';
+import { addContractApplied, type AppliedTotals } from './contracts';
 
 export interface Money4 {
   ListCost: number;
@@ -60,6 +61,10 @@ const bump = (o: Record<string, number>, k: string, v: number) => (o[k] = (o[k] 
 export class FocusAggregator {
   private byCurrency = new Map<string, CurrencySummary>();
   readonly tokenRows: TokenRowLite[] = [];
+  /** ContractApplied totals per ContractCommitmentId (FOCUS 1.5). */
+  readonly contractApplied: Record<string, AppliedTotals> = {};
+  /** Latest ChargePeriodEnd seen: how far the usage data runs. */
+  lastChargePeriodEnd: string | null = null;
   private idx: Record<string, number> = {};
 
   constructor(header: string[]) {
@@ -108,6 +113,9 @@ export class FocusAggregator {
     const m = (s.byMonth[month] ??= { EffectiveCost: 0, BilledCost: 0 });
     m.EffectiveCost += eff;
     m.BilledCost += billed;
+    if (this.idx.ContractApplied !== undefined) addContractApplied(this.contractApplied, g('ContractApplied'), currency);
+    const cpe = g('ChargePeriodEnd');
+    if (cpe && (this.lastChargePeriodEnd === null || cpe > this.lastChargePeriodEnd)) this.lastChargePeriodEnd = cpe;
     const cds = g('CommitmentDiscountStatus');
     if (cds === 'Used') s.commitment.usedEffectiveCost += eff;
     if (cds === 'Unused') s.commitment.unusedEffectiveCost += eff;

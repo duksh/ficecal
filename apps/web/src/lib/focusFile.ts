@@ -1,14 +1,14 @@
-import { analyseFocusBlob, analyseFocusCsv, type FocusReport } from '@ficecal/focus';
+import type { FocusAnyReport } from '@ficecal/focus';
 
 export const MAX_FILE_BYTES = 1024 * 1024 * 1024; // 1 GB: browsers struggle beyond this
 
 /**
- * Analyse a FOCUS CSV inside this browser. Uses a Web Worker when available
+ * Analyse a FOCUS CSV or Parquet file inside this browser. Uses a Web Worker when available
  * (real browsers), otherwise runs in place (tests, very old browsers).
  */
-export function analyseFile(file: File, onProgress?: (ratio: number) => void): Promise<FocusReport> {
-  if (!/\.csv$/i.test(file.name) && file.type !== 'text/csv') {
-    return Promise.reject(new Error('Please choose a CSV file. Parquet support is planned; for now export your FOCUS data as CSV.'));
+export function analyseFile(file: File, onProgress?: (ratio: number) => void): Promise<FocusAnyReport> {
+  if (!/\.(csv|parquet)$/i.test(file.name) && file.type !== 'text/csv') {
+    return Promise.reject(new Error('Please choose a FOCUS file ending in .csv or .parquet.'));
   }
   if (file.size > MAX_FILE_BYTES) {
     return Promise.reject(new Error('This file is over 1 GB. Filter it to one or a few billing periods and try again.'));
@@ -16,7 +16,7 @@ export function analyseFile(file: File, onProgress?: (ratio: number) => void): P
   if (typeof Worker !== 'undefined') {
     return new Promise((resolve, reject) => {
       const w = new Worker(new URL('../workers/focus.worker.ts', import.meta.url), { type: 'module' });
-      w.onmessage = (e: MessageEvent<{ type: string; ratio?: number; report?: FocusReport; message?: string }>) => {
+      w.onmessage = (e: MessageEvent<{ type: string; ratio?: number; report?: FocusAnyReport; message?: string }>) => {
         if (e.data.type === 'progress') onProgress?.(e.data.ratio ?? 0);
         else {
           w.terminate();
@@ -31,8 +31,10 @@ export function analyseFile(file: File, onProgress?: (ratio: number) => void): P
       w.postMessage(file);
     });
   }
-  if (typeof file.stream === 'function') return analyseFocusBlob(file);
-  return readAsText(file).then(analyseFocusCsv);
+  // No worker (tests, very old browsers): load the reader on demand so the main bundle stays small.
+  return import('@ficecal/focus').then(({ analyseFocusAny, analyseFocusAnyCsv }) =>
+    typeof file.stream === 'function' || /\.parquet$/i.test(file.name) ? analyseFocusAny(file, onProgress) : readAsText(file).then(analyseFocusAnyCsv),
+  );
 }
 
 function readAsText(file: File): Promise<string> {
