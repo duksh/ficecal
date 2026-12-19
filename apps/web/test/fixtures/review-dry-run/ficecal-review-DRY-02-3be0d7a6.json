@@ -1,0 +1,135 @@
+{
+  "instrument": "ficecal-expert-review",
+  "version": "1.1.0",
+  "appVersion": "dry-run",
+  "startedAt": "2027-01-11T09:00:00.000Z",
+  "consent": true,
+  "participant": {
+    "code": "DRY-02",
+    "discipline": "FinOps",
+    "experience": "3 to 5 years",
+    "sector": "Synthetic dry run"
+  },
+  "tasks": {
+    "t1": {
+      "outcome": "completed",
+      "check": 0,
+      "ease": 5,
+      "comment": ""
+    },
+    "t2": {
+      "outcome": "completed",
+      "check": 1,
+      "ease": 5,
+      "comment": ""
+    },
+    "t3": {
+      "outcome": "completed",
+      "check": 2,
+      "ease": 5,
+      "comment": ""
+    }
+  },
+  "layers": {
+    "L1": {
+      "ratings": {
+        "relevance": 4,
+        "rigour": 4,
+        "completeness": 4,
+        "fair": null,
+        "security": 4,
+        "operationalised": 3
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": "Would like an explicit escalation threshold in the tool."
+    },
+    "L2": {
+      "ratings": {
+        "relevance": 3,
+        "rigour": 3,
+        "completeness": 4,
+        "fair": 4,
+        "security": 3,
+        "operationalised": 4
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": ""
+    },
+    "L3": {
+      "ratings": {
+        "relevance": 4,
+        "rigour": 4,
+        "completeness": 4,
+        "fair": 3,
+        "security": 4,
+        "operationalised": 4
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": ""
+    },
+    "L4": {
+      "ratings": {
+        "relevance": 4,
+        "rigour": 3,
+        "completeness": 4,
+        "fair": 3,
+        "security": 2,
+        "operationalised": 4
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": "Carbon is covered, but the layer says little about securing the compliance evidence itself."
+    },
+    "L5": {
+      "ratings": {
+        "relevance": 4,
+        "rigour": 3,
+        "completeness": 4,
+        "fair": 4,
+        "security": 4,
+        "operationalised": 3
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": "The board pack is the strongest part for a CFO audience."
+    }
+  },
+  "crossCutting": {
+    "security": {
+      "relevance": 4,
+      "placement": "cross-cutting",
+      "comment": ""
+    },
+    "wtcv": {
+      "relevance": 3,
+      "placement": "own-layer",
+      "comment": "Workforce effects are big enough to deserve their own layer."
+    }
+  },
+  "fiveLayers": {
+    "agreement": 3,
+    "comment": ""
+  },
+  "sus": [
+    5,
+    1,
+    4,
+    2,
+    5,
+    2,
+    4,
+    2,
+    4,
+    3
+  ],
+  "open": {
+    "missing": "",
+    "barriers": "",
+    "other": ""
+  },
+  "submittedAt": "2027-01-11T10:00:00.000Z",
+  "hash": "3be0d7a6c79deca646efe157f5404ce50d1fc94ee04aef90f66f28ab1f11b315"
+}
