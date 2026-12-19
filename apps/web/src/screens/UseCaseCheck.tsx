@@ -3,6 +3,7 @@ import { sealScenario, ENGINE_VERSION, SCENARIO_SCHEMA_VERSION } from '@ficecal/
 import { NumberField } from '../components/NumberField';
 import { EvidenceChip } from '../components/EvidenceChip';
 import { CostLadder } from '../components/CostLadder';
+import { CarbonPanel } from '../components/CarbonPanel';
 import { EXAMPLE_INPUTS, evaluateUseCase, InputError, type UseCaseInputs, type UseCaseResult } from '../lib/useCase';
 import { money, months, pct } from '../lib/format';
 
@@ -95,14 +96,14 @@ export function UseCaseCheck() {
               {outcome.error}
             </div>
           )}
-          {outcome.result && <Results inputs={inputs} r={outcome.result} />}
+          {outcome.result && <Results inputs={inputs} r={outcome.result} onCarbon={(c) => set('carbon', c)} />}
         </div>
       </div>
     </section>
   );
 }
 
-function Results({ inputs, r }: { inputs: UseCaseInputs; r: UseCaseResult }) {
+function Results({ inputs, r, onCarbon }: { inputs: UseCaseInputs; r: UseCaseResult; onCarbon: (c: NonNullable<UseCaseInputs['carbon']>) => void }) {
   const c = inputs.currency;
   const r0 = (x: number) => money(x, c);
   const verdictText = {
@@ -170,6 +171,15 @@ function Results({ inputs, r }: { inputs: UseCaseInputs; r: UseCaseResult }) {
         </details>
       </section>
 
+      <CarbonPanel
+        value={inputs.carbon}
+        onChange={onCarbon}
+        callsPerTask={inputs.callsPerTask}
+        tasksPerMonth={inputs.tasksPerMonth}
+        successRate={inputs.successRate}
+        useCaseName={inputs.useCaseName}
+      />
+
       <section className="panel" aria-labelledby="next-title">
         <h2 id="next-title">What to do next</h2>
         <ol className="actions">
@@ -192,8 +202,8 @@ function Results({ inputs, r }: { inputs: UseCaseInputs; r: UseCaseResult }) {
       <section className="panel aapgf" aria-labelledby="aapgf-title">
         <h2 id="aapgf-title">Framework coverage (AAPGF)</h2>
         <p>
-          This check covers <strong>Layer 3</strong> (AI FinOps: unit cost per task and outcome) and touches <strong>Layer 1</strong> (human-in-the-loop
-          for failed tasks). Carbon (Layer 4), workforce-adjusted ROI and the board pack (Layer 5) arrive in later milestones.
+          This check covers <strong>Layer 3</strong> (AI FinOps: unit cost per task and outcome), <strong>Layer 4</strong> (carbon per task and
+          outcome) and touches <strong>Layer 1</strong> (human-in-the-loop for failed tasks). Workforce-adjusted ROI is on the Investment Case screen.
         </p>
         <p>
           Evidence labels: <EvidenceChip level="user" /> <EvidenceChip level="assumed" /> <EvidenceChip level="practitioner" /> <EvidenceChip level="cited" />

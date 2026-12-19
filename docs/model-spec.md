@@ -212,7 +212,15 @@ CFE method (approx.) uses grid × (1 − CFE)
 - Choose and cite an embodied-carbon method.
 - Add non-GCP regions and a Mauritius grid factor (source to be confirmed, for example Statistics Mauritius or CEB data).
 
-*Tests:* `carbon.test.ts` (4).
+**Web screen (M5).** The AI Use-Case Check has a *Carbon per task* panel (`apps/web/src/lib/carbon.ts`, `components/CarbonPanel.tsx`):
+
+- gCO2e per task = `estimateCarbon` with energy per task in Wh ÷ 1000; per successful outcome = per task ÷ success rate (failed attempts used energy too); per month = per task × tasks.
+- Energy per task stays empty until the user enters it. A button fills a *reference point*: calls × 0.24 Wh, the median Gemini Apps text prompt measured by Google including data-centre overhead (Elsworth et al., 2025, arXiv:2508.15734). Because overhead is inside that figure, the button also sets PUE = 1. It is labelled practitioner evidence and treated as a floor, since long agentic calls can use several times more.
+- The same workload is ranked across all 2025 GCP regions; the screen names the lowest-carbon region and the % cut versus the chosen one. Default region africa-south1 (nearest to Mauritius).
+- Not yet counted: embodied carbon and the human redo of failed tasks.
+- The carbon inputs, including the energy source text, are stored in the sealed scenario file.
+
+*Tests:* `carbon.test.ts` (4), `apps/web/test/carbon.test.ts`.
 
 ## 7. Scenario files — `scenario/scenario.ts`
 
@@ -285,3 +293,4 @@ With Table 2 inputs, **Option A's** WA-ROI is driven most by realisation, while 
 | Premium mix × 0.6 | Explicit routing mix | M6: arbitrary constant, double counting |
 | Currency label only | Currency + dated FX in scenario | M7 |
 | Best/base/worst | Seeded Monte Carlo P10/P50/P90 (Model Lab) | M8 |
+| No carbon in the AI calculator | Carbon per task, per outcome and per month, with dated GCP region data and a region comparison | AAPGF Layer 4 |
