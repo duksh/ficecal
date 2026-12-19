@@ -1,0 +1,8 @@
+{
+  "name": "@ficecal/focus",
+  "version": "0.1.0",
+  "description": "FOCUS 1.5 Cost and Usage column definitions, streaming CSV reader, validator and aggregations. Pure TypeScript, no network.",
+  "type": "module",
+  "main": "src/index.ts",
+  "private": true
+}

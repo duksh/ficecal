@@ -1,0 +1,118 @@
+/**
+ * One-call analysis of a FOCUS 1.5 Cost and Usage CSV. Works on a string or a
+ * stream of text chunks, so large files never have to sit in memory twice.
+ */
+import { effectiveCostPerMillionTokens, focusCacheHitRate, inputOutputRatioByModel, isTokenUnit } from '@ficecal/engine';
+import { CsvParser } from './csv';
+import { checkHeader, RowValidator, type HeaderReport, type RowIssue } from './validate';
+import { FocusAggregator, savings, type CurrencySummary } from './aggregate';
+import { FOCUS_VERSION } from './spec';
+
+export interface TokenSummary {
+  tokenRows: number;
+  tokens: number;
+  effectiveCost: number;
+  costPerMillionTokens: number | null;
+  cacheHitRate: number | null;
+  inputOutputRatioByModel: Record<string, number | null>;
+  costByModel: Record<string, number>;
+}
+
+export interface FocusReport {
+  focusVersion: string;
+  rowCount: number;
+  header: HeaderReport;
+  issues: RowIssue[];
+  /** True when all Mandatory columns exist and no row check failed. */
+  conforms: boolean;
+  currencies: (CurrencySummary & { savings: ReturnType<typeof savings> })[];
+  tokens: TokenSummary | null;
+}
+
+export class FocusAnalyser {
+  private parser: CsvParser;
+  private header: string[] | null = null;
+  private validator: RowValidator | null = null;
+  private aggregator: FocusAggregator | null = null;
+  private rows = 0;
+  private headerReport: HeaderReport | null = null;
+
+  constructor() {
+    this.parser = new CsvParser((r) => this.onRecord(r));
+  }
+
+  feed(chunk: string) {
+    this.parser.feed(chunk);
+  }
+
+  private onRecord(r: string[]) {
+    if (!this.header) {
+      this.header = r;
+      this.headerReport = checkHeader(r);
+      this.validator = new RowValidator(r);
+      this.aggregator = new FocusAggregator(r);
+      return;
+    }
+    this.rows++;
+    const rowNumber = this.rows;
+    if (r.length !== this.header.length) this.validator!.wrongWidth(rowNumber, r.length, this.header.length);
+    this.validator!.check(r, rowNumber);
+    this.aggregator!.add(r);
+  }
+
+  finish(): FocusReport {
+    this.parser.end();
+    if (!this.header || !this.headerReport) throw new Error('The file is empty. A FOCUS file starts with a header row of column names.');
+    const issues = this.validator!.result();
+    const currencies = this.aggregator!.summaries().map((c) => ({ ...c, savings: savings(c.comparison) }));
+    return {
+      focusVersion: FOCUS_VERSION,
+      rowCount: this.rows,
+      header: this.headerReport,
+      issues,
+      conforms: this.headerReport.missing.Mandatory.length === 0 && !issues.some((i) => i.severity === 'error'),
+      currencies,
+      tokens: summariseTokens(this.aggregator!.tokenRows),
+    };
+  }
+}
+
+function summariseTokens(rows: FocusAggregator['tokenRows']): TokenSummary | null {
+  const t = rows.filter((r) => r.ConsumedQuantity !== null && isTokenUnit(r.ConsumedUnit));
+  if (t.length === 0) return null;
+  const costByModel: Record<string, number> = {};
+  for (const r of t) {
+    const id = r.SkuPriceDetails?.ModelId ?? 'unknown model';
+    costByModel[id] = (costByModel[id] ?? 0) + r.EffectiveCost;
+  }
+  return {
+    tokenRows: t.length,
+    tokens: t.reduce((s, r) => s + (r.ConsumedQuantity ?? 0), 0),
+    effectiveCost: t.reduce((s, r) => s + r.EffectiveCost, 0),
+    costPerMillionTokens: effectiveCostPerMillionTokens(t),
+    cacheHitRate: focusCacheHitRate(t),
+    inputOutputRatioByModel: inputOutputRatioByModel(t),
+    costByModel,
+  };
+}
+
+export function analyseFocusCsv(text: string): FocusReport {
+  const a = new FocusAnalyser();
+  a.feed(text);
+  return a.finish();
+}
+
+/** Stream a File/Blob through the analyser in chunks (browser or Node 20+). */
+export async function analyseFocusBlob(blob: Blob, onProgress?: (charsRead: number) => void): Promise<FocusReport> {
+  const a = new FocusAnalyser();
+  const reader = blob.stream().pipeThrough(new TextDecoderStream()).getReader();
+  let chars = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    a.feed(value);
+    chars += value.length;
+    onProgress?.(chars);
+  }
+  return a.finish();
+}

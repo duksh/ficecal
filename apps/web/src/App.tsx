@@ -3,6 +3,7 @@ import { UseCaseCheck } from './screens/UseCaseCheck';
 import { Home } from './screens/Home';
 import { Learn } from './screens/Learn';
 import { ComingSoon } from './screens/ComingSoon';
+import { FocusExplorer } from './screens/FocusExplorer';
 
 export type Route = 'home' | 'use-case' | 'focus' | 'investment' | 'lab' | 'learn';
 
@@ -53,7 +54,7 @@ export function App() {
       <main id="main" tabIndex={-1}>
         {route === 'home' && <Home />}
         {route === 'use-case' && <UseCaseCheck />}
-        {route === 'focus' && <ComingSoon title="FOCUS Explorer" text="Drop in a FOCUS 1.5 billing file (for example the Google Cloud BigQuery FOCUS export) and see effective cost per million tokens, cache hit rate, commitment coverage and unit costs. The file is analysed inside your browser and never uploaded." />}
+        {route === 'focus' && <FocusExplorer />}
         {route === 'investment' && <ComingSoon title="Investment Case" text="Compare the naive FinOps ROI with the Workforce-Adjusted ROI (severance, reskilling, redeployment, augmentation and rework), including what happens if only half the planned savings arrive." />}
         {route === 'lab' && <ComingSoon title="Model Lab" text="For researchers and expert reviewers: the assumption register, sensitivity charts, and loading saved scenario files to reproduce any result." />}
         {route === 'learn' && <Learn />}

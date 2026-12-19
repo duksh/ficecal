@@ -17,10 +17,10 @@ export function Home() {
           </a>
         </li>
         <li>
-          <a className="card soon" href="#/focus">
+          <a className="card" href="#/focus">
             <h2>Where is our cloud and AI money going?</h2>
-            <p>Analyse a FOCUS billing export privately in your browser.</p>
-            <span className="card-for">For FinOps and DevOps practitioners · coming soon</span>
+            <p>Check a FOCUS billing export, see real savings and AI token costs. Private: the file stays in your browser.</p>
+            <span className="card-for">For FinOps and DevOps practitioners</span>
           </a>
         </li>
         <li>

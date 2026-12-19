@@ -98,3 +98,28 @@ button { font: inherit; padding: .5rem 1rem; border-radius: 6px; border: 1px sol
 .site-foot { max-width: 1200px; margin: 2rem auto; padding: 0 1.5rem; color: var(--muted); font-size: .85rem; }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 .delta-up { color: var(--bad); }
+
+/* FOCUS Explorer */
+.dropzone { border: 2px dashed #8a9099; }
+.dropzone.dragging { border-color: var(--accent); background: #eef5fb; }
+.dz-actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.button-like { display: inline-block; padding: .5rem 1rem; border-radius: 6px; background: var(--accent); color: #fff; cursor: pointer; font-weight: 600; }
+.visually-hidden:focus-visible + .button-like { outline: 3px solid var(--focus); outline-offset: 2px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+button.secondary { background: var(--panel); color: var(--accent); }
+progress { display: block; width: 100%; margin-top: .5rem; }
+select { font: inherit; padding: .4rem; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+@media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } }
+.barlist figcaption { font-weight: 700; margin-bottom: .5rem; }
+.barlist ul { list-style: none; margin: 0; padding: 0; }
+.barlist li { display: grid; grid-template-columns: minmax(8rem, 12rem) 1fr auto; gap: .5rem; align-items: center; margin-bottom: .4rem; font-size: .9rem; }
+.bl-bar { background: var(--bg); border-radius: 4px; height: .9rem; }
+.bl-bar span { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.bl-bar span.neg { background: var(--good); }
+.bl-value { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; white-space: nowrap; }
+table.data { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: .9rem; }
+table.data caption { text-align: left; font-weight: 700; margin-bottom: .4rem; }
+table.data th, table.data td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.data td { font-variant-numeric: tabular-nums; }
+table.data thead th { color: var(--muted); font-weight: 600; }

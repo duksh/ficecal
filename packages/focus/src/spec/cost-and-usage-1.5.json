@@ -1,0 +1,875 @@
+{
+ "source": "FOCUS Specification v1.5, Cost and Usage dataset (github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS_Spec, tag v1.5, commit 09d09ab)",
+ "license": "CC-BY-4.0. Copyright (c) Joint Development Foundation Projects, LLC, FOCUS Series and its contributors. Extracted unmodified apart from removing Markdown links.",
+ "retrieved": "2026-12-19",
+ "focusVersion": "1.5",
+ "columns": [
+  {
+   "id": "AllocatedMethodDetails",
+   "displayName": "Allocated Method Details",
+   "description": "A set of properties describing how resources are allocated in data generator-defined split cost allocation.",
+   "columnType": "Dimension / Metric",
+   "featureLevel": "Recommended",
+   "allowsNulls": true,
+   "dataType": "JSON",
+   "versionIntroduced": "1.3"
+  },
+  {
+   "id": "AllocatedMethodId",
+   "displayName": "Allocated Method ID",
+   "description": "A unique identifier defining the method of data generator-calculated split cost allocation.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.3"
+  },
+  {
+   "id": "AllocatedResourceId",
+   "displayName": "Allocated Resource ID",
+   "description": "The identifier of the object to which cost is allocated in data generator-calculated split cost allocation.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.3"
+  },
+  {
+   "id": "AllocatedResourceName",
+   "displayName": "Allocated Resource Name",
+   "description": "The display name of the object to which cost is allocated in data generator-calculated split cost allocation.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.3"
+  },
+  {
+   "id": "AllocatedServiceName",
+   "displayName": "Allocated Service Name",
+   "description": "The display name of the service to which cost is allocated in data generator-calculated split cost allocation.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.5"
+  },
+  {
+   "id": "AllocatedTags",
+   "displayName": "Allocated Tags",
+   "description": "A set of tags assigned to tag sources that are applicable to allocated charges in data generator-calculated split cost allocation.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "JSON",
+   "versionIntroduced": "1.3"
+  },
+  {
+   "id": "AvailabilityZone",
+   "displayName": "Availability Zone",
+   "description": "A host-provider-assigned identifier for a physically separated and isolated area within a Region that provides high availability and fault tolerance.",
+   "columnType": "Dimension",
+   "featureLevel": "Recommended",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "0.5"
+  },
+  {
+   "id": "BilledCost",
+   "displayName": "Billed Cost",
+   "description": "Cost of a charge as invoiced by the invoice issuer in a given billing period.",
+   "columnType": "Metric",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "Decimal",
+   "versionIntroduced": "0.5"
+  },
+  {
+   "id": "BillingAccountId",
+   "displayName": "Billing Account ID",
+   "description": "The identifier assigned to a billing account by the invoice issuer.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "0.5"
+  },
+  {
+   "id": "BillingAccountName",
+   "displayName": "Billing Account Name",
+   "description": "The display name assigned to a billing account.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "0.5"
+  },
+  {
+   "id": "BillingAccountType",
+   "displayName": "Billing Account Type",
+   "description": "An invoice-issuer-assigned name to identify the type of billing account.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.2"
+  },
+  {
+   "id": "BillingCurrency",
+   "displayName": "Billing Currency",
+   "description": "Represents the currency that a charge was billed in.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "0.5"
+  },
+  {
+   "id": "BillingPeriodEnd",
+   "displayName": "Billing Period End",
+   "description": "The exclusive end bound of a billing period.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "Date/Time",
+   "versionIntroduced": "0.5"
+  },
+  {
+   "id": "BillingPeriodStart",
+   "displayName": "Billing Period Start",
+   "description": "The inclusive start bound of a billing period.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "Date/Time",
+   "versionIntroduced": "0.5"
+  },
+  {
+   "id": "CapacityReservationId",
+   "displayName": "Capacity Reservation ID",
+   "description": "The identifier assigned to a capacity reservation by the service provider.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.1"
+  },
+  {
+   "id": "CapacityReservationStatus",
+   "displayName": "Capacity Reservation Status",
+   "description": "Indicates whether the charge represents either the consumption of a capacity reservation or when a capacity reservation is unused.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.1",
+   "allowedValues": [
+    "Used",
+    "Unused"
+   ]
+  },
+  {
+   "id": "ChargeCategory",
+   "displayName": "Charge Category",
+   "description": "Represents the highest-level classification of a charge based on the nature of how it is billed.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "0.5",
+   "allowedValues": [
+    "Usage",
+    "Purchase",
+    "Tax",
+    "Credit",
+    "Adjustment"
+   ]
+  },
+  {
+   "id": "ChargeClass",
+   "displayName": "Charge Class",
+   "description": "Indicates whether a charge represents a correction to a previously closed billing period.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.0",
+   "allowedValues": [
+    "Correction"
+   ]
+  },
+  {
+   "id": "ChargeDescription",
+   "displayName": "Charge Description",
+   "description": "Self-contained summary of the charge's purpose and price.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.0-preview"
+  },
+  {
+   "id": "ChargeFrequency",
+   "displayName": "Charge Frequency",
+   "description": "Indicates how often a charge will occur.",
+   "columnType": "Dimension",
+   "featureLevel": "Recommended",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.0-preview",
+   "allowedValues": [
+    "One-Time",
+    "Recurring",
+    "Usage-Based"
+   ]
+  },
+  {
+   "id": "ChargePeriodEnd",
+   "displayName": "Charge Period End",
+   "description": "The exclusive end bound of a charge period.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "Date/Time",
+   "versionIntroduced": "0.5"
+  },
+  {
+   "id": "ChargePeriodStart",
+   "displayName": "Charge Period Start",
+   "description": "The inclusive start bound of a charge period.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "Date/Time",
+   "versionIntroduced": "0.5"
+  },
+  {
+   "id": "CommitmentDiscountCategory",
+   "displayName": "Commitment Discount Category",
+   "description": "Indicates whether the commitment discount identified in the Commitment Discount ID column is based on usage quantity or cost (aka \"spend\").",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.0-preview",
+   "allowedValues": [
+    "Spend",
+    "Usage"
+   ]
+  },
+  {
+   "id": "CommitmentDiscountId",
+   "displayName": "Commitment Discount ID",
+   "description": "The identifier assigned to a commitment discount by the service provider.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.0-preview"
+  },
+  {
+   "id": "CommitmentDiscountName",
+   "displayName": "Commitment Discount Name",
+   "description": "The display name assigned to a commitment discount.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.0-preview"
+  },
+  {
+   "id": "CommitmentDiscountQuantity",
+   "displayName": "Commitment Discount Quantity",
+   "description": "The amount of a commitment discount purchased or accounted for in commitment discount related rows that is denominated in Commitment Discount Units.",
+   "columnType": "Metric",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "Decimal",
+   "versionIntroduced": "1.1"
+  },
+  {
+   "id": "CommitmentDiscountStatus",
+   "displayName": "Commitment Discount Status",
+   "description": "Indicates whether the charge corresponds with the consumption of a commitment discount or the unused portion of the committed amount.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.0",
+   "allowedValues": [
+    "Used",
+    "Unused"
+   ]
+  },
+  {
+   "id": "CommitmentDiscountType",
+   "displayName": "Commitment Discount Type",
+   "description": "A service-provider-assigned identifier for the type of commitment discount applied to the row.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.0-preview"
+  },
+  {
+   "id": "CommitmentDiscountUnit",
+   "displayName": "Commitment Discount Unit",
+   "description": "The service-provider-specified measurement unit indicating how a service provider measures the Commitment Discount Quantity of a commitment discount.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.1"
+  },
+  {
+   "id": "CommitmentProgramEligibilityDetails",
+   "displayName": "Commitment Program Eligibility Details",
+   "description": "The types of commitment programs available for a specific usage row.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "JSON",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "ConsumedQuantity",
+   "displayName": "Consumed Quantity",
+   "description": "The volume of a metered SKU associated with a resource or service used, based on the Consumed Unit.",
+   "columnType": "Metric",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "Decimal",
+   "versionIntroduced": "1.0"
+  },
+  {
+   "id": "ConsumedUnit",
+   "displayName": "Consumed Unit",
+   "description": "Service-provider-specified measurement unit indicating how a service provider measures usage of a metered SKU associated with a resource or service.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.0"
+  },
+  {
+   "id": "ContractApplied",
+   "displayName": "Contract Applied",
+   "description": "A set of properties that associate a charge with one or more contract commitments.",
+   "columnType": "Dimension / Metric",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "JSON",
+   "versionIntroduced": "1.3"
+  },
+  {
+   "id": "ContractedCost",
+   "displayName": "Contracted Cost",
+   "description": "Cost of a charge based on negotiated pricing terms before any discount-bearing commitment programs (e.g., commitment discounts) are applied to the charge.",
+   "columnType": "Metric",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "Decimal",
+   "versionIntroduced": "1.0"
+  },
+  {
+   "id": "ContractedUnitPrice",
+   "displayName": "Contracted Unit Price",
+   "description": "The negotiated unit price per Pricing Unit for the SKU Price identified by the given SKU Price ID.",
+   "columnType": "Metric",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "Decimal",
+   "versionIntroduced": "1.0"
+  },
+  {
+   "id": "CredentialId",
+   "displayName": "Credential ID",
+   "description": "Identifier representing the credential presented on the request that produced a charge.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.5"
+  },
+  {
+   "id": "EffectiveCost",
+   "displayName": "Effective Cost",
+   "description": "Cost of a charge based on the resources used, services used, or contract commitments recognized in a given charge period.",
+   "columnType": "Metric",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "Decimal",
+   "versionIntroduced": "0.5"
+  },
+  {
+   "id": "HostProviderName",
+   "displayName": "Host Provider Name",
+   "description": "The name of the entity whose resources are used by the Service Provider to make their resources or services available.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.3"
+  },
+  {
+   "id": "InvoiceDetailId",
+   "displayName": "Invoice Detail ID",
+   "description": "The invoice-issuer-assigned identifier for an Invoice Detail record encapsulating charges in the corresponding billing period for a given billing account.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.4"
+  },
+  {
+   "id": "InvoiceId",
+   "displayName": "Invoice ID",
+   "description": "The invoice-issuer-assigned identifier for an invoice encapsulating charges in the corresponding billing period for a given billing account.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.2"
+  },
+  {
+   "id": "InvoiceIssuerName",
+   "displayName": "Invoice Issuer Name",
+   "description": "The name of the entity responsible for invoicing for the resources or services consumed.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "0.5"
+  },
+  {
+   "id": "ListCost",
+   "displayName": "List Cost",
+   "description": "Cost of a charge based on the service-provider-suggested pricing.",
+   "columnType": "Metric",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "Decimal",
+   "versionIntroduced": "1.0-preview"
+  },
+  {
+   "id": "ListUnitPrice",
+   "displayName": "List Unit Price",
+   "description": "The service-provider-suggested unit price per Pricing Unit for the SKU Price identified by the given SKU Price ID.",
+   "columnType": "Metric",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "Decimal",
+   "versionIntroduced": "1.0-preview"
+  },
+  {
+   "id": "PricingCategory",
+   "displayName": "Pricing Category",
+   "description": "Describes the pricing model used for a charge at the time of use or purchase.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.0-preview",
+   "allowedValues": [
+    "Standard",
+    "Dynamic",
+    "Committed",
+    "Other"
+   ]
+  },
+  {
+   "id": "PricingCurrency",
+   "displayName": "Pricing Currency",
+   "description": "The national or consumption currency denomination that a resource or service was priced in.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.2"
+  },
+  {
+   "id": "PricingCurrencyContractedUnitPrice",
+   "displayName": "Pricing Currency Contracted Unit Price",
+   "description": "The negotiated unit price per Pricing Unit for the SKU Price identified by the given SKU Price ID, expressed in Pricing Currency.",
+   "columnType": "Metric",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "Decimal",
+   "versionIntroduced": "1.2"
+  },
+  {
+   "id": "PricingCurrencyEffectiveCost",
+   "displayName": "Pricing Currency Effective Cost",
+   "description": "The Pricing Currency-denominated equivalent of Effective Cost, representing the cost of a charge based on the resources used, services used, or contract commitments recognized in a given charge period.",
+   "columnType": "Metric",
+   "featureLevel": "Conditional",
+   "allowsNulls": false,
+   "dataType": "Decimal",
+   "versionIntroduced": "1.2"
+  },
+  {
+   "id": "PricingCurrencyListUnitPrice",
+   "displayName": "Pricing Currency List Unit Price",
+   "description": "The service-provider-suggested unit price per Pricing Unit for the SKU Price identified by the given SKU Price ID, expressed in Pricing Currency.",
+   "columnType": "Metric",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "Decimal",
+   "versionIntroduced": "1.2"
+  },
+  {
+   "id": "PricingQuantity",
+   "displayName": "Pricing Quantity",
+   "description": "The volume of a given SKU associated with a resource or service used or purchased, based on the Pricing Unit.",
+   "columnType": "Metric",
+   "featureLevel": "Mandatory",
+   "allowsNulls": true,
+   "dataType": "Decimal",
+   "versionIntroduced": "1.0-preview"
+  },
+  {
+   "id": "PricingUnit",
+   "displayName": "Pricing Unit",
+   "description": "Service-provider-specified measurement unit for determining unit prices, indicating how the service provider rates measured usage and purchase quantities after applying pricing rules like block pricing.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.0-preview"
+  },
+  {
+   "id": "PrincipalId",
+   "displayName": "Principal ID",
+   "description": "Identifier representing the principal to which access to a resource or service is granted.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.5"
+  },
+  {
+   "id": "RegionId",
+   "displayName": "Region ID",
+   "description": "Host-provider-assigned identifier for an isolated geographic area where a resource is provisioned or a service is provided.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.0"
+  },
+  {
+   "id": "RegionName",
+   "displayName": "Region Name",
+   "description": "The name of an isolated geographic area where a resource is provisioned or a service is provided.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.0"
+  },
+  {
+   "id": "RequesterDetails",
+   "displayName": "Requester Details",
+   "description": "A set of properties describing the requester associated with a charge.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "JSON",
+   "versionIntroduced": "1.5"
+  },
+  {
+   "id": "ResourceId",
+   "displayName": "Resource ID",
+   "description": "Identifier assigned to a resource by the service provider.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "0.5"
+  },
+  {
+   "id": "ResourceName",
+   "displayName": "Resource Name",
+   "description": "Display name assigned to a resource.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "0.5"
+  },
+  {
+   "id": "ResourceType",
+   "displayName": "Resource Type",
+   "description": "The kind of resource the charge applies to.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.0-preview"
+  },
+  {
+   "id": "ServiceCategory",
+   "displayName": "Service Category",
+   "description": "Highest-level classification of a service based on the core function of the service.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "0.5",
+   "allowedValues": [
+    "AI and Machine Learning",
+    "Analytics",
+    "Business Applications",
+    "Compute",
+    "Databases",
+    "Developer Tools",
+    "Identity",
+    "Integration",
+    "Internet of Things",
+    "Management and Governance",
+    "Media",
+    "Migration",
+    "Mobile",
+    "Multicloud",
+    "Networking",
+    "Security",
+    "Storage",
+    "Web",
+    "Other"
+   ]
+  },
+  {
+   "id": "ServiceName",
+   "displayName": "Service Name",
+   "description": "An offering that can be purchased from a service provider (e.g., cloud virtual machine, SaaS database, professional services from a systems integrator).",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "0.5"
+  },
+  {
+   "id": "ServiceProviderName",
+   "displayName": "Service Provider Name",
+   "description": "The name of the entity that made the resources or services available for purchase or consumption.",
+   "columnType": "Dimension",
+   "featureLevel": "Mandatory",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.3"
+  },
+  {
+   "id": "ServiceSubcategory",
+   "displayName": "Service Subcategory",
+   "description": "Secondary classification of the Service Category for a service based on its core function.",
+   "columnType": "Dimension",
+   "featureLevel": "Recommended",
+   "allowsNulls": false,
+   "dataType": "String",
+   "versionIntroduced": "1.1",
+   "allowedValuesByCategory": {
+    "AI and Machine Learning": [
+     "AI Platforms",
+     "Bots",
+     "Generative AI",
+     "Machine Learning",
+     "Natural Language Processing",
+     "Other (AI and Machine Learning)"
+    ],
+    "Analytics": [
+     "Analytics Platforms",
+     "Business Intelligence",
+     "Data Processing",
+     "Search",
+     "Streaming Analytics",
+     "Other (Analytics)"
+    ],
+    "Business Applications": [
+     "Productivity and Collaboration",
+     "Other (Business Applications)"
+    ],
+    "Compute": [
+     "Bare Metal",
+     "Containers",
+     "End User Computing",
+     "Quantum Compute",
+     "Serverless Compute",
+     "Virtual Machines",
+     "Other (Compute)"
+    ],
+    "Databases": [
+     "Caching",
+     "Data Warehouses",
+     "Ledger Databases",
+     "NoSQL Databases",
+     "Relational Databases",
+     "Time Series Databases",
+     "Other (Databases)"
+    ],
+    "Developer Tools": [
+     "Developer Platforms",
+     "Continuous Integration and Deployment",
+     "Development Environments",
+     "Source Code Management",
+     "Quality Assurance",
+     "Other (Developer Tools)"
+    ],
+    "Identity": [
+     "Identity and Access Management",
+     "Other (Identity)"
+    ],
+    "Integration": [
+     "API Management",
+     "Messaging",
+     "Workflow Orchestration",
+     "Other (Integration)"
+    ],
+    "Internet of Things": [
+     "IoT Analytics",
+     "IoT Platforms",
+     "Other (Internet of Things)"
+    ],
+    "Management and Governance": [
+     "Architecture",
+     "Compliance",
+     "Cost Management",
+     "Data Governance",
+     "Disaster Recovery",
+     "Endpoint Management",
+     "Observability",
+     "Support",
+     "Other (Management and Governance)"
+    ],
+    "Media": [
+     "Content Creation",
+     "Gaming",
+     "Media Streaming",
+     "Mixed Reality",
+     "Other (Media)"
+    ],
+    "Migration": [
+     "Data Migration",
+     "Resource Migration",
+     "Other (Migration)"
+    ],
+    "Mobile": [
+     "Other (Mobile)"
+    ],
+    "Multicloud": [
+     "Multicloud Integration",
+     "Other (Multicloud)"
+    ],
+    "Networking": [
+     "Application Networking",
+     "Content Delivery",
+     "Network Connectivity",
+     "Network Infrastructure",
+     "Network Routing",
+     "Network Security",
+     "Other (Networking)"
+    ],
+    "Security": [
+     "Secret Management",
+     "Security Posture Management",
+     "Threat Detection and Response",
+     "Other (Security)"
+    ],
+    "Storage": [
+     "Backup Storage",
+     "Block Storage",
+     "File Storage",
+     "Object Storage",
+     "Storage Platforms",
+     "Other (Storage)"
+    ],
+    "Web": [
+     "Application Platforms",
+     "Other (Web)"
+    ],
+    "Other": [
+     "Other (Other)"
+    ]
+   }
+  },
+  {
+   "id": "SkuId",
+   "displayName": "SKU ID",
+   "description": "Service-provider-specified unique identifier that represents a specific SKU (e.g., a quantifiable good or service offering).",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.0-preview"
+  },
+  {
+   "id": "SkuMeter",
+   "displayName": "SKU Meter",
+   "description": "Describes the functionality being metered or measured by a particular SKU in a charge.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.1"
+  },
+  {
+   "id": "SkuPriceDetails",
+   "displayName": "SKU Price Details",
+   "description": "A set of properties of a SKU Price ID which are meaningful and common to all instances of that SKU Price ID.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "JSON",
+   "versionIntroduced": "1.1"
+  },
+  {
+   "id": "SkuPriceId",
+   "displayName": "SKU Price ID",
+   "description": "A service-provider-specified unique identifier that represents a specific SKU Price associated with a resource or service used or purchased.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.0-preview"
+  },
+  {
+   "id": "SubAccountId",
+   "displayName": "Sub Account ID",
+   "description": "An ID assigned to a grouping of resources or services, often used to manage access and/or cost.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "0.5"
+  },
+  {
+   "id": "SubAccountName",
+   "displayName": "Sub Account Name",
+   "description": "A name assigned to a grouping of resources or services, often used to manage access and/or cost.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "0.5"
+  },
+  {
+   "id": "SubAccountType",
+   "displayName": "Sub Account Type",
+   "description": "A service-provider-assigned name to identify the type of sub account.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "String",
+   "versionIntroduced": "1.2"
+  },
+  {
+   "id": "Tags",
+   "displayName": "Tags",
+   "description": "The set of tags assigned to tag sources that account for potential provider-defined or user-defined tag evaluations.",
+   "columnType": "Dimension",
+   "featureLevel": "Conditional",
+   "allowsNulls": true,
+   "dataType": "JSON",
+   "versionIntroduced": "1.0-preview"
+  }
+ ]
+}
