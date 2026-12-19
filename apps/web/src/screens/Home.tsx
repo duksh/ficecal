@@ -38,6 +38,13 @@ export function Home() {
           </a>
         </li>
         <li>
+          <a className="card" href="#/board">
+            <h2>What do I tell the board?</h2>
+            <p>One page: value you can book, risk status for each AAPGF layer, the assumptions behind it and a tamper-evident audit log.</p>
+            <span className="card-for">For CFOs, sponsors and boards</span>
+          </a>
+        </li>
+        <li>
           <a className="card" href="#/review">
             <h2>Does the framework hold up?</h2>
             <p>The structured expert review of the five AAPGF layers and of FiceCal, with content validity and usability scoring.</p>
