@@ -309,6 +309,21 @@ With Table 2 inputs, **Option A's** WA-ROI is driven most by realisation, while 
 
 *Tests:* `uncertainty.test.ts` (4), `lab.test.ts` (3), `ModelLab.test.tsx` (3).
 
+## 7c. Expert review scoring — `research/evaluation.ts` (Activity 3)
+
+The Expert review screen is the instrument for the proposal's Activity 3 panel (FinOps, ITSM, enterprise architecture and information security practitioners). Panellists rate each AAPGF layer on six criteria (relevance, rigour, completeness, FAIR alignment, security controls, FiceCal instantiation), confirm or contest the COSO category from proposal Table 4, place the two cross-cutting properties (security, WTCV), rate the five-layer structure, do three scripted tasks in FiceCal and answer the System Usability Scale. Nothing is sent anywhere: each panellist downloads a JSON file sealed with SHA-256 (as in §7), and the researcher loads all the files in the same screen.
+
+- **Item content validity index (I-CVI):** on a 4-point scale, the share of experts who rate 3 or 4. "Can't judge" is left out of n (Lynn, 1986; Polit & Beck, 2006).
+- **Modified kappa (κ\*):** corrects I-CVI for chance agreement. With n experts of whom A agree, P_c = C(n, A)·0.5ⁿ and κ\* = (I-CVI − P_c)/(1 − P_c). Rated excellent ≥ 0.74, good 0.60–0.73, fair 0.40–0.59, poor below 0.40 (Polit, Beck & Owen, 2007). Their worked example (6 experts, 5 agree → κ\* 0.82) is a unit test.
+- **Scale CVI (S-CVI/Ave):** the mean I-CVI over the five layers, per criterion; 0.90 or more is the usual target (Polit & Beck, 2006).
+- **SUS:** 2.5 × (Σ odd items (x − 1) + Σ even items (5 − x)), 0–100; computed only for complete questionnaires. About 68 is average (Brooke, 1996; Bangor, Kortum & Miller, 2008).
+- **Task ease:** the Single Ease Question, 1–7 (Sauro & Dumas, 2009). Each task also has one factual check question, so "finished" is backed by an observed answer.
+- **Export:** long-format CSV (one row per expert and item) for R, SPSS or Excel. Free text that a spreadsheet would run as a formula is prefixed with an apostrophe.
+
+These results feed Activity 6, where the framework is weighed against alternatives by multi-criteria analysis within FEDS (Venable, Pries-Heje & Baskerville, 2016).
+
+*Tests:* `evaluation.test.ts` (8), `review.test.ts` (9), `ExpertReview.test.tsx` (3).
+
 ---
 
 ## 8. v1 → v2 change log (for the thesis appendix)
@@ -326,3 +341,4 @@ With Table 2 inputs, **Option A's** WA-ROI is driven most by realisation, while 
 | No carbon in the AI calculator | Carbon per task, per outcome and per month, with dated GCP region data and a region comparison | AAPGF Layer 4 |
 | No contract tracking | FOCUS 1.5 Contract Commitment dataset with fulfilment pace per commitment | FOCUS 1.5 supported feature; AAPGF Layer 2 governance |
 | No price list | FOCUS 1.5 SKU Price dataset: negotiated rates, price changes, and a check of charged unit prices against the price list | Invoice reconciliation; AAPGF Layer 2 governance |
+| No evaluation instrument | Expert review screen: I-CVI, modified kappa, S-CVI/Ave, SUS and task checks, with sealed answer files | DBA Activity 3 expert panel |

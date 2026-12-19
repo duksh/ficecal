@@ -37,6 +37,13 @@ export function Home() {
             <span className="card-for">For researchers and expert reviewers</span>
           </a>
         </li>
+        <li>
+          <a className="card" href="#/review">
+            <h2>Does the framework hold up?</h2>
+            <p>The structured expert review of the five AAPGF layers and of FiceCal, with content validity and usability scoring.</p>
+            <span className="card-for">For the research panel</span>
+          </a>
+        </li>
       </ul>
     </section>
   );

@@ -6,8 +6,9 @@ import { ComingSoon } from './screens/ComingSoon';
 import { FocusExplorer } from './screens/FocusExplorer';
 import { InvestmentCase } from './screens/InvestmentCase';
 import { ModelLab } from './screens/ModelLab';
+import { ExpertReview } from './screens/ExpertReview';
 
-export type Route = 'home' | 'use-case' | 'focus' | 'investment' | 'lab' | 'learn';
+export type Route = 'home' | 'use-case' | 'focus' | 'investment' | 'lab' | 'review' | 'learn';
 
 const NAV: { route: Route; label: string }[] = [
   { route: 'home', label: 'Home' },
@@ -15,6 +16,7 @@ const NAV: { route: Route; label: string }[] = [
   { route: 'focus', label: 'FOCUS Explorer' },
   { route: 'investment', label: 'Investment Case' },
   { route: 'lab', label: 'Model Lab' },
+  { route: 'review', label: 'Expert review' },
   { route: 'learn', label: 'Learn' },
 ];
 
@@ -59,6 +61,7 @@ export function App() {
         {route === 'focus' && <FocusExplorer />}
         {route === 'investment' && <InvestmentCase />}
         {route === 'lab' && <ModelLab />}
+        {route === 'review' && <ExpertReview />}
         {route === 'learn' && <Learn />}
       </main>
       <footer className="site-foot">
