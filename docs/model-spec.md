@@ -140,10 +140,32 @@ These metrics filter to rows where:
 
 *Tests:* `tokenCost.test.ts` (10), `focusTokens.test.ts` (6), `apps/web/test/useCase.test.ts` (cache cost efficiency: 3), `apps/web/test/prices.test.ts` (3).
 
-**Open items (Phase 1):**
+### 4.6 Big-T class and demand forecast — `ai/bigT.ts`
 
-- Big-T demand forecasting: usage growth × agentic and reasoning multipliers × (1 − cache hit) × Jevons rebound.
-- Reported vs booked value classification (VEST alignment).
+Source: Neff, D. (2026), *Big-T Notation: A Framework for Token Efficiency*, Tokenomics Foundation (*provisional*; the paper says Big-T "is not a formal mathematical system"). n = tasks, k = model calls per task per agent, a = agent depth.
+
+| Class | FiceCal rule | Foundation's fix |
+|---|---|---|
+| T(1), T(log n) | not inferred; shown as design targets | cache and precompute; filter retrieval |
+| T(n) | a = 1 and k ≤ 1 | right-size the model |
+| T(n·k) | a = 1 and k > 1 | compose tool pipelines; instrument hidden k |
+| T(n·k·a) | a > 1 with a hard stop | bound depth; circuit breakers and budgets |
+| T(∞) | a > 1 and no hard stop | hard termination conditions, always |
+
+Total calls per task = k × a (the Use-Case Check's `callsPerTask` is k; `agentDepth` defaults to 1, so older scenarios are unchanged).
+
+```
+price factor_m  = (1 + price change)^(m−1)
+tasks_m         = tasks_1 · (1 + growth)^(m−1) · price factor_m^(−rebound)
+token spend_m   = tasks_m · token cost per task · price factor_m
+total AI cost_m = token spend_m + tasks_m · non-token cost per task   (non-token cost held fixed)
+```
+
+The rebound term is a constant-elasticity demand curve for the Jevons effect: 0 = none, 1 = token spend flat as prices fall, > 1 = spend rises. Defaults: growth 5 %/month, price change 0, rebound 0, 12 months (all *assumed*). With sub-agents and no hard stop the check puts "add a hard stop" first in *What to do next*.
+
+*Tests:* `bigT.test.ts` (9), `apps/web/test/useCase.test.ts` (Big-T: 4), `UseCaseCheck.test.tsx` (1).
+
+**Open item:** reported vs booked value classification (Tokenomics Foundation Value Classification; VEST alignment).
 
 ## 5. Workforce Transition Cost and Value — `wtcv/waRoi.ts`
 

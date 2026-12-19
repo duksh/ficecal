@@ -4,7 +4,7 @@
  */
 import catalogue from '@ficecal/data/model-prices.json';
 import { tokenCostPerTask } from '@ficecal/engine';
-import type { UseCaseInputs } from './useCase';
+import { totalCalls, type UseCaseInputs } from './useCase';
 
 export interface PriceEntry {
   provider: string;
@@ -40,7 +40,7 @@ export function compareModels(i: UseCaseInputs): { entry: PriceEntry; perTask: n
   return PRICES.filter((p) => p.currency === 'USD')
     .map((p) => {
       const usd = tokenCostPerTask({
-        callsPerTask: i.callsPerTask,
+        callsPerTask: totalCalls(i),
         routes: [{ share: 1, tokensPerCall: i.tokensPerCall, prices: { inputPerM: p.inputPerM, cacheReadPerM: p.cacheReadPerM, cacheWritePerM: p.cacheWritePerM ?? p.inputPerM, outputPerM: p.outputPerM } }],
       });
       const perTask = usd * i.fxRate;

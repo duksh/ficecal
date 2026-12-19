@@ -4,9 +4,10 @@ import { NumberField } from '../components/NumberField';
 import { EvidenceChip } from '../components/EvidenceChip';
 import { CostLadder } from '../components/CostLadder';
 import { CarbonPanel } from '../components/CarbonPanel';
+import { BigTPanel } from '../components/BigTPanel';
 import { PricePicker, ModelComparison } from '../components/PricePicker';
 import { priceKey } from '../lib/prices';
-import { EXAMPLE_INPUTS, evaluateUseCase, InputError, type UseCaseInputs, type UseCaseResult } from '../lib/useCase';
+import { EXAMPLE_INPUTS, evaluateUseCase, InputError, type DemandSettings, type UseCaseInputs, type UseCaseResult } from '../lib/useCase';
 import { money, months, pct } from '../lib/format';
 
 export function UseCaseCheck() {
@@ -54,8 +55,16 @@ export function UseCaseCheck() {
               Token types follow FOCUS 1.5 (TokenDirection, TokenCacheAction).
             </p>
             <h3>Agent behaviour</h3>
-            <NumberField label="Model calls per task" value={inputs.callsPerTask} onChange={(v) => set('callsPerTask', v)} min={0} step={1} evidence="assumed"
+            <NumberField label="Model calls per task, per agent (k)" value={inputs.callsPerTask} onChange={(v) => set('callsPerTask', v)} min={0} step={1} evidence="assumed"
               hint="Agents often call the model several times per task (plan, look up, check, answer)." />
+            <NumberField label="Agent depth (a)" value={inputs.agentDepth ?? 1} onChange={(v) => set('agentDepth', v)} min={1} step={1} evidence="assumed"
+              hint="1 = one agent. 2 = the agent hands work to sub-agents, each making its own calls. Total calls = k × a." />
+            <div className="field checkbox">
+              <label>
+                <input type="checkbox" checked={inputs.hasHardLimit ?? true} onChange={(e) => set('hasHardLimit', e.target.checked)} />{' '}
+                There is a hard stop (maximum steps, spend cap per task or timeout)
+              </label>
+            </div>
             <h3>Tokens per call</h3>
             {(
               [
@@ -111,14 +120,14 @@ export function UseCaseCheck() {
               {outcome.error}
             </div>
           )}
-          {outcome.result && <Results inputs={inputs} r={outcome.result} onCarbon={(c) => set('carbon', c)} />}
+          {outcome.result && <Results inputs={inputs} r={outcome.result} onCarbon={(c) => set('carbon', c)} onDemand={(d) => set('demand', d)} />}
         </div>
       </div>
     </section>
   );
 }
 
-function Results({ inputs, r, onCarbon }: { inputs: UseCaseInputs; r: UseCaseResult; onCarbon: (c: NonNullable<UseCaseInputs['carbon']>) => void }) {
+function Results({ inputs, r, onCarbon, onDemand }: { inputs: UseCaseInputs; r: UseCaseResult; onCarbon: (c: NonNullable<UseCaseInputs['carbon']>) => void; onDemand: (d: DemandSettings) => void }) {
   const c = inputs.currency;
   const r0 = (x: number) => money(x, c);
   const verdictText = {
@@ -170,7 +179,7 @@ function Results({ inputs, r, onCarbon }: { inputs: UseCaseInputs; r: UseCaseRes
         <CostLadder
           currency={c}
           steps={[
-            { label: 'Tokens per task', value: r.tokenCostPerTask, note: `${inputs.callsPerTask} model calls` },
+            { label: 'Tokens per task', value: r.tokenCostPerTask, note: `${r.totalCalls} model calls (${r.bigT})` },
             { label: 'Total AI cost per task', value: r.tcaPerTask.value, note: 'tokens plus platform, tools and people' },
             { label: 'Per successful outcome', value: r.costPerOutcome.value, note: `failed attempts spread over the ${pct(inputs.successRate)} that succeed` },
             { label: 'Per task incl. human redo', value: r.blendedCostPerTask.value, note: 'what each task really costs you' },
@@ -191,10 +200,12 @@ function Results({ inputs, r, onCarbon }: { inputs: UseCaseInputs; r: UseCaseRes
         </details>
       </section>
 
+      <BigTPanel inputs={inputs} r={r} onDemand={onDemand} />
+
       <CarbonPanel
         value={inputs.carbon}
         onChange={onCarbon}
-        callsPerTask={inputs.callsPerTask}
+        callsPerTask={r.totalCalls}
         tasksPerMonth={inputs.tasksPerMonth}
         successRate={inputs.successRate}
         useCaseName={inputs.useCaseName}
