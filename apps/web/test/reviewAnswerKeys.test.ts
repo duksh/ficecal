@@ -38,4 +38,16 @@ describe('expert-review answer keys match the app', () => {
     expect(r.b.at.roi).toBeGreaterThan(r.a.at.roi);
     expect(key('t3')).toBe('B: Augment and redeploy');
   });
+
+  it('task 4: "Faster code review" is Reported because no ledger line is named and Finance has not attested it', async () => {
+    const { evaluateClaim } = await import('@ficecal/engine');
+    const claim = TABLE2_INPUTS.valueClaims!.find((c) => c.name === 'Faster code review')!;
+    const r = evaluateClaim(claim);
+    expect(r.status).toBe('Reported');
+    expect(r.value).toBeGreaterThan(0);
+    expect(r.reasons.join(' ')).toMatch(/No ledger line/);
+    expect(r.reasons.join(' ')).toMatch(/not attested/);
+    expect(r.reasons.join(' ')).not.toMatch(/estimates|Quality Floor/);
+    expect(key('t4')).toBe('No ledger line is named and Finance has not attested it');
+  });
 });

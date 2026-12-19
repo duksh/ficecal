@@ -13,7 +13,11 @@ const DRAFT_KEY = 'ficecal.expert-review.draft.v1';
 function loadDraft(): ReviewResponse {
   try {
     const raw = window.localStorage.getItem(DRAFT_KEY);
-    if (raw) return parseResponse(raw);
+    if (raw) {
+      const r = parseResponse(raw);
+      // A draft saved before a task was added gets blank answers for it.
+      return { ...r, tasks: { ...emptyResponse().tasks, ...r.tasks } };
+    }
   } catch {
     /* no storage, or an old draft: start fresh */
   }
@@ -113,7 +117,7 @@ function TakePart() {
       </section>
 
       <section className="panel" aria-labelledby="er-tasks">
-        <h2 id="er-tasks">2. Three tasks in FiceCal</h2>
+        <h2 id="er-tasks">2. Four tasks in FiceCal</h2>
         <p className="hint">Each link opens FiceCal in a new tab, so this form stays open. Work through the steps, then come back and answer.</p>
         {TASKS.map((t, k) => {
           const a = r.tasks[t.id];

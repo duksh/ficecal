@@ -44,3 +44,17 @@ describe('expert panel dry run', () => {
     expect(responsesToCsv([r!])).toContain(`"'=HYPERLINK(""x"") | line\nbreak \\| end"`);
   });
 });
+
+describe('instrument 1.2 reads 1.1 responses', () => {
+  it('a 1.1.0 file has no task 4: it still verifies, analyses and exports, with task 4 blank', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const dir = resolve(__dirname, 'fixtures/review-dry-run');
+    const r = parseResponse(readFileSync(resolve(dir, readdirSync(dir)[0]!), 'utf8'));
+    expect(r.version).toBe('1.1.0');
+    expect(r.tasks.t4).toBeUndefined();
+    expect(await verifyResponse(r)).toBe(true);
+    expect(analysePanel([r]).tasks.t4.completed.n).toBe(0);
+    expect(responsesToCsv([r])).toMatch(/,task,t4\.outcome,\n/);
+  });
+});

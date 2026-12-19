@@ -3,14 +3,14 @@
  * Experts assess the AAPGF conceptual framework and its FiceCal instantiation:
  * relevance, rigour, completeness, FAIR alignment and security controls per
  * layer (4-point scales, for the content validity index), the proposal's
- * Table 4 COSO cross-walk (confirm or contest), three scripted tasks, the
+ * Table 4 COSO cross-walk (confirm or contest), four scripted tasks, the
  * five-layer structure, and the System Usability Scale.
  * Answers stay in the browser and are exported by the panellist as a file.
  */
 import { canonicalJson, itemValidity, proportion, scaleValidityAverage, sha256Hex, summarise, susScore, type ItemValidity, type Summary } from '@ficecal/engine';
 
 export const INSTRUMENT_ID = 'ficecal-expert-review';
-export const INSTRUMENT_VERSION = '1.1.0';
+export const INSTRUMENT_VERSION = '1.2.0';
 
 export type LayerId = 'L1' | 'L2' | 'L3' | 'L4' | 'L5';
 export type CriterionId = 'relevance' | 'rigour' | 'completeness' | 'fair' | 'security' | 'operationalised';
@@ -21,11 +21,11 @@ export const LAYERS: { id: LayerId; name: string; summary: string; inFiceCal: st
   { id: 'L2', name: 'Cloud-Enabled Delivery Patterns', summary: 'How AI workloads are delivered: AI APIs, serverless, Kubernetes, multi-cloud, region choice.',
     inFiceCal: 'Model and price catalogue, region choice for carbon, FOCUS service and region breakdowns.', coso: 'Operational and strategic risk' },
   { id: 'L3', name: 'AI-Enhanced FinOps Loop', summary: 'Cost per token, task and outcome; FOCUS data; commitments; unit economics governed through FinOps Scopes.',
-    inFiceCal: 'AI Use-Case Check, FOCUS Explorer (all five FOCUS 1.5 datasets, invoice reconciliation and the official FOCUS rules), Model Lab.', coso: 'Financial risk' },
+    inFiceCal: 'AI Use-Case Check (cost per token, task and outcome; cache cost efficiency; Big-T growth class and cost forecast), FOCUS Explorer (all five FOCUS 1.5 datasets, invoice reconciliation and the official FOCUS rules), Model Lab.', coso: 'Financial risk' },
   { id: 'L4', name: 'Sustainability and Compliance Overlay', summary: 'Carbon per task, carbon-aware region choice, embodied carbon, regulatory foresight.',
     inFiceCal: 'Carbon per task panel with dated grid intensity and a region comparison.', coso: 'Compliance and reputational risk' },
   { id: 'L5', name: 'Executive Accountability Mechanism', summary: 'Board-level reporting of AI value and risk, reported vs booked value, audit trail.',
-    inFiceCal: 'Board pack (layer statuses, reported vs bookable value, tamper-evident audit log), Investment Case (naive vs workforce-adjusted ROI), scenario files with SHA-256 fingerprints.', coso: 'Strategic risk' },
+    inFiceCal: 'Board pack (layer statuses, reported vs bookable value, value claims, tamper-evident audit log), Value claims (Observe, Net, Convert, Book; Booked or Reported), Investment Case (naive vs workforce-adjusted ROI), scenario files with SHA-256 fingerprints.', coso: 'Strategic risk' },
 ];
 
 export const CRITERIA: { id: CriterionId; label: string; question: string; anchors: [string, string, string, string] }[] = [
@@ -46,7 +46,7 @@ export const CROSS_CUTTING: { id: CrossCuttingId; name: string; summary: string 
 ];
 export type Placement = 'cross-cutting' | 'own-layer' | 'not-needed';
 
-export type TaskId = 't1' | 't2' | 't3';
+export type TaskId = 't1' | 't2' | 't3' | 't4';
 export const TASKS: { id: TaskId; title: string; route: string; steps: string[]; check: { question: string; options: string[]; correct: number } }[] = [
   {
     id: 't1', title: 'Is an AI support assistant worth it for an SME?', route: '#/use-case',
@@ -54,6 +54,7 @@ export const TASKS: { id: TaskId; title: string; route: string; steps: string[];
       'Open the AI Use-Case Check. It starts with an example: a customer-support assistant.',
       'Read the answer: cost per successful task, payback and the verdict.',
       'Open "Expert mode" and look at the token and price assumptions. Change one and watch the result.',
+      'Look at the growth panel (Big-T): which growth class is the example, and how does the monthly cost change?',
       'Look at the carbon panel and the list of suggested improvements.',
     ],
     check: { question: 'Which improvement does FiceCal rank first for the example?', options: ['Improve the AI success rate', 'Cut hidden reasoning tokens', 'Raise the prompt-cache hit rate', 'Switch to a cheaper model'], correct: 0 },
@@ -79,7 +80,21 @@ export const TASKS: { id: TaskId; title: string; route: string; steps: string[];
     ],
     check: { question: 'Which option has the higher workforce-adjusted ROI when benefits are fully realised?', options: ['The naive FinOps view', 'A: Automate and exit', 'B: Augment and redeploy', 'They are equal'], correct: 2 },
   },
+  {
+    id: 't4', title: 'Decide which AI value Finance can book', route: '#/investment',
+    steps: [
+      'Open the Investment Case and scroll to "4. Value claims: what can Finance book?".',
+      'Compare the reported value with the bookable value, and read why each claim is Booked or Reported.',
+      'Open the "Faster code review" claim. Change what it would take to book it, and watch its status.',
+      'Open the Board pack and find the same claims under "Value: reported vs bookable".',
+    ],
+    check: { question: 'Why is the "Faster code review" claim only Reported in the example?', options: ['No ledger line is named and Finance has not attested it', 'Its net value is negative', 'Three or more of its conversion steps are estimates', 'It has no Quality Floor'], correct: 0 },
+  },
 ];
+
+/** A task's answers, or blank answers when the response predates the task (e.g. t4 in a v1.1 file). */
+export const BLANK_TASK_ANSWER = { outcome: null, check: null, ease: null, comment: '' } as const;
+export const taskAnswer = (r: ReviewResponse, id: TaskId): ReviewResponse['tasks'][TaskId] => r.tasks[id] ?? { ...BLANK_TASK_ANSWER };
 
 export const TASK_OUTCOMES = ['completed', 'partly', 'not-completed'] as const;
 export type TaskOutcome = (typeof TASK_OUTCOMES)[number];
@@ -137,6 +152,7 @@ export function emptyResponse(now = new Date().toISOString(), appVersion = '0.0.
       t1: { outcome: null, check: null, ease: null, comment: '' },
       t2: { outcome: null, check: null, ease: null, comment: '' },
       t3: { outcome: null, check: null, ease: null, comment: '' },
+      t4: { outcome: null, check: null, ease: null, comment: '' },
     },
     layers: Object.fromEntries(LAYERS.map((l) => [l.id, { ratings: ratings(), cosoConfirm: null, cosoAlternative: [], comment: "" } as LayerAnswers])) as unknown as Record<LayerId, LayerAnswers>,
     crossCutting: { security: { relevance: null, placement: null, comment: '' }, wtcv: { relevance: null, placement: null, comment: '' } },
@@ -248,7 +264,7 @@ export function responsesToCsv(rs: ReviewResponse[]): string {
     const p = r.participant;
     const add = (section: string, item: string, value: unknown) => rows.push([p.code, p.discipline, p.experience, section, item, value === undefined ? null : (value as string | number | null)]);
     for (const t of TASKS) {
-      const a = r.tasks[t.id];
+      const a = taskAnswer(r, t.id);
       add('task', `${t.id}.outcome`, a.outcome);
       add('task', `${t.id}.check_correct`, a.check === null ? null : a.check === t.check.correct ? 1 : 0);
       add('task', `${t.id}.ease`, a.ease);

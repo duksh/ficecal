@@ -27,8 +27,8 @@ describe('expert review: form helpers', () => {
     const r = emptyResponse();
     const [done, total] = progress(r);
     expect(done).toBe(0);
-    // 3 tasks × 3 + 5 layers × (6 criteria + COSO) + 2 cross-cutting × 2 + 1 structure + 10 SUS
-    expect(total).toBe(9 + 35 + 4 + 1 + 10);
+    // 4 tasks × 3 + 5 layers × (6 criteria + COSO) + 2 cross-cutting × 2 + 1 structure + 10 SUS
+    expect(total).toBe(12 + 35 + 4 + 1 + 10);
     expect(progress(filled('P01', 4))[0]).toBe(total);
   });
 
@@ -116,7 +116,7 @@ describe('expert review: CSV export', () => {
     expect(lines).toContain('P1,FinOps,6 to 10 years,sus,sus_score,50');
     expect(lines).toContain(`P1,FinOps,6 to 10 years,open,other,"'=HYPERLINK(""http://x"")"`);
     expect(lines).toContain('P1,FinOps,6 to 10 years,open,missing,"cost, ""and"" carbon"');
-    // 3 tasks × 4 + 5 layers × 9 + 2 × 3 + 2 + 11 SUS + 3 open
-    expect(lines.length - 1).toBe(12 + 45 + 6 + 2 + 11 + 3);
+    // 4 tasks × 4 + 5 layers × 9 + 2 × 3 + 2 + 11 SUS + 3 open
+    expect(lines.length - 1).toBe(16 + 45 + 6 + 2 + 11 + 3);
   });
 });
