@@ -7,6 +7,7 @@ import { Histogram } from '../components/Histogram';
 import { investmentStudy, useCaseStudy, type InvestmentStudyInputs, type Study } from '../lib/lab';
 import type { UseCaseInputs } from '../lib/useCase';
 import { money, pct } from '../lib/format';
+import { readText } from '../lib/readText';
 
 type AnyStudy = Study<UseCaseInputs> | Study<InvestmentStudyInputs>;
 type StudyId = AnyStudy['id'];
@@ -178,12 +179,3 @@ export function ModelLab() {
 /** Never show a rounded 0% or 100% when the true share is only close to it. */
 const probText = (p: number) => (p > 0.995 && p < 1 ? 'over 99%' : p > 0 && p < 0.005 ? 'under 1%' : pct(p));
 
-function readText(file: File): Promise<string> {
-  if (typeof file.text === 'function') return file.text();
-  return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(String(r.result));
-    r.onerror = () => reject(new Error('The file could not be read.'));
-    r.readAsText(file);
-  });
-}

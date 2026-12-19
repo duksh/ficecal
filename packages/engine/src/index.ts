@@ -7,3 +7,4 @@ export * from './wtcv/waRoi';
 export * from './carbon/carbon';
 export * from './scenario/scenario';
 export * from './core/uncertainty';
+export * from './research/evaluation';
