@@ -3,6 +3,7 @@ import { sealScenario, ENGINE_VERSION, SCENARIO_SCHEMA_VERSION } from '@ficecal/
 import { NumberField } from '../components/NumberField';
 import { EvidenceChip } from '../components/EvidenceChip';
 import { RoiChart } from '../components/RoiChart';
+import { ValueClaims } from '../components/ValueClaims';
 import { TABLE2_INPUTS, evaluateInvestment, roiCurve, InvestmentInputError, type InvestmentInputs, type InvestmentResult, type OptionInputs, type OptionResult } from '../lib/investment';
 import { pct } from '../lib/format';
 
@@ -57,7 +58,7 @@ export function InvestmentCase() {
 
         <div className="results" aria-live="polite">
           {outcome.error && <div className="panel error" role="alert">{outcome.error}</div>}
-          {outcome.result && <Results inputs={inputs} r={outcome.result} unit={unit} realisation={realisation} setRealisation={setRealisation} />}
+          {outcome.result && <Results inputs={inputs} r={outcome.result} unit={unit} realisation={realisation} setRealisation={setRealisation} setClaims={(c) => set('valueClaims', c)} />}
         </div>
       </div>
     </section>
@@ -88,8 +89,9 @@ function OptionFields({ o, unit, onChange, open }: { o: OptionInputs; unit: stri
   );
 }
 
-function Results({ inputs, r, unit, realisation, setRealisation }: {
+function Results({ inputs, r, unit, realisation, setRealisation, setClaims }: {
   inputs: InvestmentInputs; r: InvestmentResult; unit: string; realisation: number; setRealisation: (v: number) => void;
+  setClaims: (c: NonNullable<InvestmentInputs['valueClaims']>) => void;
 }) {
   const m = (x: number) => `${x.toLocaleString('en-GB', { maximumFractionDigits: 2 })}`;
   const be = (o: OptionResult) =>
@@ -177,6 +179,8 @@ function Results({ inputs, r, unit, realisation, setRealisation }: {
           </p>
         </details>
       </section>
+
+      <ValueClaims claims={inputs.valueClaims ?? []} currency={inputs.currency} onChange={setClaims} />
 
       <section className="panel aapgf" aria-labelledby="ic-aapgf">
         <h2 id="ic-aapgf">Framework coverage (AAPGF)</h2>

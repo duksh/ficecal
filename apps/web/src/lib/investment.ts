@@ -3,6 +3,8 @@
  * workforce strategies, per DBA proposal F15 §4.3.7, Tables 1–2.
  * All money is in one currency unit chosen by the user (Table 2 uses MUR million).
  */
+import type { ValueClaimInput } from '@ficecal/engine';
+import { EXAMPLE_CLAIMS } from './valueClaims';
 import { breakEvenRealisation, naiveRoi, transitionCosts, workforceAdjustedRoi, type WtcvCosts, type WtcvBenefits, type WtcvResult } from '@ficecal/engine';
 
 export interface OptionInputs {
@@ -33,6 +35,8 @@ export interface InvestmentInputs {
   platformRunPerYear: number;
   a: OptionInputs;
   b: OptionInputs;
+  /** Value claims (Observe → Net → Convert → Book), full currency units a year. Optional: older files have none. */
+  valueClaims?: ValueClaimInput[];
 }
 
 /** Proposal F15 Table 2 (MUR million, 5 years). Rework and uplift are IMPLIED values (model-spec §5.3). */
@@ -53,6 +57,7 @@ export const TABLE2_INPUTS: InvestmentInputs = {
     reskillFte: 15, reskillCostPerHead: 0.4, upskillFte: 15, upskillCostPerHead: 0.15,
     avoidedHireFte: 15, augmentationUplift: 37.5, rework: 6,
   },
+  valueClaims: EXAMPLE_CLAIMS,
 };
 
 export interface OptionResult {
