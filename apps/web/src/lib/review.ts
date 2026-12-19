@@ -285,7 +285,8 @@ export const ICVI_KEEP = 0.78;
 export const SCVI_EXCELLENT = 0.9;
 
 const f2 = (x: number | null) => (x === null ? 'n/a' : x.toFixed(2));
-const md = (s: string) => s.replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ').trim();
+/** Free text in a Markdown table or list: backslashes first, then pipes, so "\|" cannot end a cell. */
+const md = (s: string) => s.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ').trim();
 const share = (p: { n: number; yes: number; share: number | null }) => (p.share === null ? 'n/a' : `${Math.round(p.share * 100)}% (${p.yes}/${p.n})`);
 
 /**

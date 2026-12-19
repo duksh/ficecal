@@ -38,9 +38,9 @@ describe('expert panel dry run', () => {
 
   it('keeps free text from breaking a Markdown table or a spreadsheet', () => {
     const [r] = load();
-    r!.open.missing = '=HYPERLINK("x") | line\nbreak';
+    r!.open.missing = '=HYPERLINK("x") | line\nbreak \\| end';
     const md = panelToMarkdown([r!]);
-    expect(md).toContain('=HYPERLINK("x") \\| line break');
-    expect(responsesToCsv([r!])).toContain(`"'=HYPERLINK(""x"") | line\nbreak"`);
+    expect(md).toContain('=HYPERLINK("x") \\| line break \\\\\\| end');
+    expect(responsesToCsv([r!])).toContain(`"'=HYPERLINK(""x"") | line\nbreak \\| end"`);
   });
 });
