@@ -1,0 +1,11 @@
+{
+  "description": "AI model price catalogue (per 1M tokens). Every entry needs source URL and asOf date. Empty until verified prices are added in Phase 1; the UI will warn when entries are older than 60 days.",
+  "schema": {
+    "provider": "string, matches FOCUS ServiceProviderName",
+    "modelId": "string, matches FOCUS SkuPriceDetails.ModelId where possible",
+    "currency": "ISO 4217",
+    "inputPerM": "number", "cacheReadPerM": "number", "cacheWritePerM": "number|null", "outputPerM": "number",
+    "asOf": "YYYY-MM-DD", "source": "URL"
+  },
+  "entries": []
+}

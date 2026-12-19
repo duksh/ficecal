@@ -1,109 +1,47 @@
-# FiceCal Monorepo Bootstrap (Public)
+# FiceCal v2
 
-This blueprint is a ready-to-use starter for the public `duksh/FiceCal` repository.
+**FinOps and Cloud Economics Calculator, rebuilt as a FOCUS 1.5-native decision lab for AI-era FinOps.**
 
-It provides:
+FiceCal v2 is the research artefact for the DBA study *"Implementation of a Framework to Enhance Productivity within Businesses through Agentic AI"* (Open University of Mauritius). It operationalises the Agentic AI Productivity and Governance Framework (AAPGF).
 
-- monorepo layout for web + MCP + shared packages
-- workspace config (`pnpm-workspace.yaml`, root `package.json`)
-- `.github` GitOps pack (PR template, CODEOWNERS, workflows, branch protection checklist)
-- contribution governance starter (`CONTRIBUTING.md`, community/AI policy contracts)
-- placeholder folders for apps, services, packages, docs, scripts, and tests
+FiceCal v1 remains live at <https://duksh.github.io>. v2 will be published at `/v2`.
 
-## Bootstrap steps
+> Status: **Phase 0, foundations.** The calculation engine and its tests are in place. The web app arrives in Phase 1.
 
-1. Create `duksh/FiceCal` GitHub repository.
-2. Copy this blueprint content into the repository root.
-3. Enable branch protection on `main` using `.github/branch-protection-checklist.md`.
-4. Configure repository secrets required by release/deploy workflows (if any).
-5. Replace placeholder `.gitkeep` files with real module/app code.
-6. Validate bootstrap integrity with `docs/ficecal-monorepo-copy-checklist.md`.
+## What's here
 
-## Target structure
-
-```text
-apps/
-  web/
-  docs/
-services/
-  mcp/
-packages/
-  core-economics/
-  feature-registry/
-  features/
-    community/
-  integrations/
-  mcp-tooling/
-  schemas/
-docs/
-  contracts/
-  architecture/
-  playbooks/
-  references/
-.github/
-  workflows/
+```
+packages/engine   Pure TypeScript calculation engine (no UI, no network), fully unit-tested
+  core/           unit economics (fixed + variable), commitment discounts, evidence labels
+  ai/             cost per token → task → outcome, routing mix, FOCUS 1.5 token metrics
+  wtcv/           Workforce-Adjusted ROI (reproduces proposal Table 2)
+  carbon/         operational + embodied kgCO2e, region comparison
+  scenario/       versioned, SHA-256-sealed scenario files
+packages/data     Reference data, each file with source + date (Google 2025 grid carbon, assumptions)
+docs/             Model specification, architecture decisions
 ```
 
-## Community and AI contribution policy
+## Run it
 
-- Community module path: `packages/features/community/`
-- Community registry seed: `packages/features/community/registry.json`
-- Contributor rules: `CONTRIBUTING.md`
-- Governance contracts:
-  - `docs/contracts/community-module-contribution-contract.md`
-  - `docs/contracts/ai-agent-contribution-policy.md`
-  - `docs/playbooks/community-contribution-guide.md`
-  - `docs/playbooks/react-best-practices-checklist.md`
-  - `docs/playbooks/github-project-community-seed.md`
-  - `docs/playbooks/community-first-pr-bundle.md`
-- Starter sample module:
-  - `packages/features/community/community.sample-finops-adapter/`
-  - `docs/references/github-project-community-seed.csv`
+You need Node.js 20 or later.
 
-## Billing integration stubs (Phase 1)
+```bash
+npm install
+npm run check      # type-check + run all tests
+npm run test:watch # re-run tests as you edit
+```
 
-- MCP billing stubs:
-  - `services/mcp/src/billing/adapters/openops.ts`
-  - `services/mcp/src/billing/adapters/aws.ts`
-  - `services/mcp/src/billing/adapters/azure.ts`
-  - `services/mcp/src/billing/adapters/gcp.ts`
-  - `services/mcp/src/billing/tools/billing-ingest-tools.ts`
-- Fixture skeletons:
-  - `tests/contracts/fixtures/mcp/billing.openops.ingest/1.0/`
-  - `tests/contracts/fixtures/mcp/billing.aws.ingest/1.0/`
-  - `tests/contracts/fixtures/mcp/billing.azure.ingest/1.0/`
-  - `tests/contracts/fixtures/mcp/billing.gcp.ingest/1.0/`
-- Playbook:
-  - `docs/playbooks/billing-phase1-stubs.md`
+## Key documents
 
-## Program lock roadmap (Phase P00)
+- [Model specification](docs/model-spec.md): every formula, worked examples, and what changed from v1.
+- [ADR 0001: architecture](docs/adr/0001-architecture.md)
+- [Security policy](SECURITY.md)
 
-- Recovery and authoritative contract index:
-  - `docs/roadmap/ficecal-v2-recovery-index.md`
-- Phase sequencing, entry criteria, exit criteria, and gate references:
-  - `docs/roadmap/ficecal-v2-execution-plan-updated.md`
-- Backlog registry (machine + human):
-  - `docs/roadmap/ficecal-v2-task-issue-registry.csv`
-  - `docs/roadmap/ficecal-v2-task-issue-registry.md`
-- GitHub issue/project mapping snapshot:
-  - `docs/roadmap/ficecal-v2-github-issue-map.csv`
-- Issue seeding and maintenance playbook:
-  - `docs/playbooks/ficecal-v2-issue-seeding.md`
-- Workflow inventory validation snapshot:
-  - `docs/playbooks/ficecal-v2-workflow-inventory.md`
-- GitHub Actions and Pages/Render configuration playbook:
-  - `docs/playbooks/github-actions-setup.md`
-- Bootstrap verification checklist:
-  - `docs/ficecal-monorepo-copy-checklist.md`
+## Standards followed
 
-## GitOps expectations
+- **FinOps Foundation, FOCUS 1.5**: <https://focus.finops.org/docs/specification/v1-5/>
+- **Tokenomics Foundation** (Linux Foundation project), AI tokenomics terms and metrics. These are provisional, Draft or RC: <https://www.tokeneconomics.com/>
 
-- `main` is protected; no direct pushes.
-- Every module change updates contracts + manifests + validations.
-- No secrets committed.
-- No absolute local paths committed; use repository-relative paths only.
+## Author
 
-## Notes
-
-- This is a public bootstrap. Keep private planning artifacts in private workspaces.
-- All paths in docs/config should stay relative to repository root.
+Duksh Koonjoobeeharry. FinOps and AWS/GCP cloud solution developer, DBA researcher.

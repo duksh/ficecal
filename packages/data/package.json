@@ -1,0 +1,6 @@
+{
+  "name": "@ficecal/data",
+  "version": "0.1.0",
+  "description": "Reference data for FiceCal v2. Every file states its source, year and retrieval date.",
+  "private": true
+}

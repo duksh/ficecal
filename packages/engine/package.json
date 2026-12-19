@@ -1,0 +1,8 @@
+{
+  "name": "@ficecal/engine",
+  "version": "0.1.0",
+  "description": "Pure, tested calculation engine for FiceCal v2 (no UI, no network).",
+  "type": "module",
+  "main": "src/index.ts",
+  "private": true
+}
