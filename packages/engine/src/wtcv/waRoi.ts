@@ -85,3 +85,16 @@ export const redeploymentRate = (redeployedFte: number, affectedFte: number): nu
   affectedFte > 0 ? redeployedFte / affectedFte : null;
 export const reskillingPerAutomatedRole = (reskillSpend: number, automatedFteEquivalent: number): number | null =>
   automatedFteEquivalent > 0 ? reskillSpend / automatedFteEquivalent : null;
+
+/**
+ * The share of planned automation savings that must arrive for ROI to reach 0.
+ * Returns null when the case does not depend on automation savings (none planned),
+ * 0 when it breaks even without them, and a value above 1 when even full
+ * realisation does not pay back.
+ */
+export function breakEvenRealisation(costs: WtcvCosts, benefits: WtcvBenefits): number | null {
+  if (benefits.automationLabourSavings <= 0) return null;
+  const { totalCost } = workforceAdjustedRoi(costs, { ...benefits, automationLabourSavings: 0 }, 1);
+  const other = (benefits.avoidedExternalHiring ?? 0) + (benefits.augmentationUplift ?? 0);
+  return Math.max(0, (totalCost - other) / benefits.automationLabourSavings);
+}

@@ -24,10 +24,10 @@ export function Home() {
           </a>
         </li>
         <li>
-          <a className="card soon" href="#/investment">
+          <a className="card" href="#/investment">
             <h2>What is the real return, including people?</h2>
-            <p>Naive ROI versus Workforce-Adjusted ROI.</p>
-            <span className="card-for">For CFOs and boards · coming soon</span>
+            <p>Naive ROI versus Workforce-Adjusted ROI, and what happens if the savings don't all arrive.</p>
+            <span className="card-for">For CFOs and boards</span>
           </a>
         </li>
         <li>

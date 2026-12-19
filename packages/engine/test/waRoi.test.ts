@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { workforceAdjustedRoi, naiveRoi, transitionCosts } from '../src';
+import { workforceAdjustedRoi, naiveRoi, transitionCosts, breakEvenRealisation } from '../src';
 
 /**
  * Golden test: reproduce DBA proposal F15, Table 2 (MUR million, 5 years).
@@ -42,5 +42,17 @@ describe('WA-ROI reproduces proposal Table 2', () => {
     expect(b.netValue).toBeCloseTo(66.75, 10);
     expect(Math.round(b.roi * 100)).toBe(80);
     expect(Math.round(workforceAdjustedRoi(costs, benefits, 0.5).roi * 100)).toBe(53);
+  });
+});
+
+describe('break-even realisation', () => {
+  it('naive: 60 ÷ 180 = 33%; Option A: 115 ÷ 180 = 64%; Option B breaks even with no automation savings', () => {
+    expect(breakEvenRealisation(platform, { automationLabourSavings: 180 })).toBeCloseTo(1 / 3, 12);
+    const tA = transitionCosts({ salary, exitFte: 40, severanceMultiple: 1, reskillFte: 0, reskillCostPerHead: 0.4, upskillFte: 0, upskillCostPerHead: 0.15 });
+    expect(breakEvenRealisation({ ...platform, ...tA, rework: 19 }, { automationLabourSavings: 180 })).toBeCloseTo(115 / 180, 12);
+    const tB = transitionCosts({ salary, exitFte: 10, severanceMultiple: 1, reskillFte: 15, reskillCostPerHead: 0.4, upskillFte: 15, upskillCostPerHead: 0.15 });
+    const b = breakEvenRealisation({ ...platform, ...tB, rework: 6 }, { automationLabourSavings: 45, avoidedExternalHiring: 67.5, augmentationUplift: 37.5 });
+    expect(b).toBe(0); // 67.5 + 37.5 = 105 > 83.25 cost
+    expect(breakEvenRealisation(platform, { automationLabourSavings: 0 })).toBeNull();
   });
 });
