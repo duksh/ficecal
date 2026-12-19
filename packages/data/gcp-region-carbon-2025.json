@@ -1,0 +1,296 @@
+{
+  "description": "Google Cloud region grid carbon intensity and carbon-free energy (CFE) share, yearly averages.",
+  "year": 2025,
+  "source": "https://github.com/GoogleCloudPlatform/region-carbon-info (data/yearly/2025.csv)",
+  "retrieved": "2026-12-19",
+  "license": "see source repository",
+  "evidence": "practitioner",
+  "units": {
+    "gridIntensity_gPerKWh": "gCO2eq per kWh (location-based)",
+    "cfe": "fraction 0..1"
+  },
+  "regions": [
+    {
+      "region": "africa-south1",
+      "location": "Johannesburg",
+      "cfe": 0.15,
+      "gridIntensity_gPerKWh": 641.42
+    },
+    {
+      "region": "asia-east1",
+      "location": "Taiwan",
+      "cfe": 0.15,
+      "gridIntensity_gPerKWh": 427.95
+    },
+    {
+      "region": "asia-east2",
+      "location": "Hong Kong",
+      "cfe": 0.02,
+      "gridIntensity_gPerKWh": 488.52
+    },
+    {
+      "region": "asia-northeast1",
+      "location": "Tokyo",
+      "cfe": 0.23,
+      "gridIntensity_gPerKWh": 449.23
+    },
+    {
+      "region": "asia-northeast2",
+      "location": "Osaka",
+      "cfe": 0.45,
+      "gridIntensity_gPerKWh": 298.92
+    },
+    {
+      "region": "asia-northeast3",
+      "location": "Seoul",
+      "cfe": 0.37,
+      "gridIntensity_gPerKWh": 359.05
+    },
+    {
+      "region": "asia-south1",
+      "location": "Mumbai",
+      "cfe": 0.2,
+      "gridIntensity_gPerKWh": 598.45
+    },
+    {
+      "region": "asia-south2",
+      "location": "Delhi",
+      "cfe": 0.39,
+      "gridIntensity_gPerKWh": 472.55
+    },
+    {
+      "region": "asia-southeast1",
+      "location": "Singapore",
+      "cfe": 0.05,
+      "gridIntensity_gPerKWh": 365.66
+    },
+    {
+      "region": "asia-southeast2",
+      "location": "Jakarta",
+      "cfe": 0.15,
+      "gridIntensity_gPerKWh": 587.8
+    },
+    {
+      "region": "asia-southeast3",
+      "location": "Bangkok",
+      "cfe": 0.19,
+      "gridIntensity_gPerKWh": 364.68
+    },
+    {
+      "region": "australia-southeast1",
+      "location": "Sydney",
+      "cfe": 0.37,
+      "gridIntensity_gPerKWh": 468.34
+    },
+    {
+      "region": "australia-southeast2",
+      "location": "Melbourne",
+      "cfe": 0.44,
+      "gridIntensity_gPerKWh": 415.89
+    },
+    {
+      "region": "europe-central2",
+      "location": "Warsaw",
+      "cfe": 0.81,
+      "gridIntensity_gPerKWh": 498.57
+    },
+    {
+      "region": "europe-north1",
+      "location": "Finland",
+      "cfe": 0.98,
+      "gridIntensity_gPerKWh": 29.84
+    },
+    {
+      "region": "europe-north2",
+      "location": "Stockholm",
+      "cfe": 1.0,
+      "gridIntensity_gPerKWh": 19.39
+    },
+    {
+      "region": "europe-southwest1",
+      "location": "Madrid",
+      "cfe": 0.87,
+      "gridIntensity_gPerKWh": 95.75
+    },
+    {
+      "region": "europe-west1",
+      "location": "Belgium",
+      "cfe": 0.79,
+      "gridIntensity_gPerKWh": 126.43
+    },
+    {
+      "region": "europe-west2",
+      "location": "London",
+      "cfe": 0.75,
+      "gridIntensity_gPerKWh": 109.39
+    },
+    {
+      "region": "europe-west3",
+      "location": "Frankfurt",
+      "cfe": 0.7,
+      "gridIntensity_gPerKWh": 275.81
+    },
+    {
+      "region": "europe-west4",
+      "location": "Eemshaven",
+      "cfe": 0.82,
+      "gridIntensity_gPerKWh": 194.35
+    },
+    {
+      "region": "europe-west5",
+      "location": "N/A",
+      "cfe": 0.7,
+      "gridIntensity_gPerKWh": 275.81
+    },
+    {
+      "region": "europe-west6",
+      "location": "Z\u00fcrich",
+      "cfe": 0.97,
+      "gridIntensity_gPerKWh": 21.2
+    },
+    {
+      "region": "europe-west8",
+      "location": "Milan",
+      "cfe": 0.79,
+      "gridIntensity_gPerKWh": 202.03
+    },
+    {
+      "region": "europe-west9",
+      "location": "Paris",
+      "cfe": 0.96,
+      "gridIntensity_gPerKWh": 15.83
+    },
+    {
+      "region": "europe-west10",
+      "location": "Berlin",
+      "cfe": 0.7,
+      "gridIntensity_gPerKWh": 275.81
+    },
+    {
+      "region": "europe-west12",
+      "location": "Turin",
+      "cfe": 0.79,
+      "gridIntensity_gPerKWh": 202.03
+    },
+    {
+      "region": "me-central1",
+      "location": "Doha",
+      "cfe": 0.0,
+      "gridIntensity_gPerKWh": 370.0
+    },
+    {
+      "region": "me-central2",
+      "location": "Dammam",
+      "cfe": 0.01,
+      "gridIntensity_gPerKWh": 381.29
+    },
+    {
+      "region": "me-west1",
+      "location": "Tel Aviv",
+      "cfe": 0.13,
+      "gridIntensity_gPerKWh": 380.95
+    },
+    {
+      "region": "northamerica-northeast1",
+      "location": "Montr\u00e9al",
+      "cfe": 0.97,
+      "gridIntensity_gPerKWh": 11.36
+    },
+    {
+      "region": "northamerica-northeast2",
+      "location": "Toronto",
+      "cfe": 0.8,
+      "gridIntensity_gPerKWh": 74.2
+    },
+    {
+      "region": "northamerica-south1",
+      "location": "Mexico",
+      "cfe": 0.25,
+      "gridIntensity_gPerKWh": 293.25
+    },
+    {
+      "region": "southamerica-east1",
+      "location": "S\u0101o Paulo",
+      "cfe": 0.87,
+      "gridIntensity_gPerKWh": 73.25
+    },
+    {
+      "region": "southamerica-west1",
+      "location": "Santiago",
+      "cfe": 0.9,
+      "gridIntensity_gPerKWh": 209.94
+    },
+    {
+      "region": "us-central1",
+      "location": "Iowa",
+      "cfe": 0.88,
+      "gridIntensity_gPerKWh": 431.95
+    },
+    {
+      "region": "us-central2",
+      "location": "Oklahoma",
+      "cfe": 0.84,
+      "gridIntensity_gPerKWh": 417.39
+    },
+    {
+      "region": "us-east1",
+      "location": "South Carolina",
+      "cfe": 0.31,
+      "gridIntensity_gPerKWh": 579.44
+    },
+    {
+      "region": "us-east2",
+      "location": "Georgia",
+      "cfe": 0.42,
+      "gridIntensity_gPerKWh": 391.2
+    },
+    {
+      "region": "us-east4",
+      "location": "Northern Virginia",
+      "cfe": 0.57,
+      "gridIntensity_gPerKWh": 343.48
+    },
+    {
+      "region": "us-east5",
+      "location": "Columbus",
+      "cfe": 0.57,
+      "gridIntensity_gPerKWh": 343.48
+    },
+    {
+      "region": "us-east7",
+      "location": "Alabama and Tennessee",
+      "cfe": 0.58,
+      "gridIntensity_gPerKWh": 339.89
+    },
+    {
+      "region": "us-south1",
+      "location": "Dallas",
+      "cfe": 0.83,
+      "gridIntensity_gPerKWh": 299.13
+    },
+    {
+      "region": "us-west1",
+      "location": "Oregon",
+      "cfe": 0.83,
+      "gridIntensity_gPerKWh": 97.85
+    },
+    {
+      "region": "us-west2",
+      "location": "Los Angeles",
+      "cfe": 0.66,
+      "gridIntensity_gPerKWh": 149.91
+    },
+    {
+      "region": "us-west3",
+      "location": "Salt Lake City",
+      "cfe": 0.36,
+      "gridIntensity_gPerKWh": 567.51
+    },
+    {
+      "region": "us-west4",
+      "location": "Las Vegas",
+      "cfe": 0.65,
+      "gridIntensity_gPerKWh": 360.0
+    }
+  ]
+}

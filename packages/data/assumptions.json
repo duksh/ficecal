@@ -1,0 +1,44 @@
+{
+  "description": "Assumption register: default values used by FiceCal v2, with evidence labels. Values marked 'assumed' must be replaced or confirmed before research use.",
+  "updated": "2026-12-19",
+  "assumptions": [
+    {
+      "id": "ai.tokenShareOfTCA",
+      "value": 0.2,
+      "unit": "fraction",
+      "range": { "low": 0.1, "high": 0.25 },
+      "evidence": "practitioner",
+      "source": "Tokenomics Foundation, 'What is AI Tokenomics' (2026, modified 2026-11-15): tokens typically 10–25% of total AI cost. Provisional (Linux Foundation project, draft terminology).",
+      "note": "Prefer explicit TCA components when known."
+    },
+    {
+      "id": "carbon.pue",
+      "value": 1.1,
+      "unit": "ratio",
+      "range": { "low": 1.06, "high": 1.6 },
+      "evidence": "assumed",
+      "note": "Hyperscale default. Replace with provider-reported PUE for the region; use ~1.5–1.6 for typical on-prem/colo."
+    },
+    {
+      "id": "carbon.embodiedShare",
+      "value": 0,
+      "unit": "fraction",
+      "evidence": "assumed",
+      "note": "Off by default until a cited embodied-carbon method is chosen (spec §6, open question)."
+    },
+    {
+      "id": "ai.energyPerTask",
+      "value": null,
+      "unit": "kWh per task",
+      "evidence": "user",
+      "note": "No default on purpose: providers do not publish consistent per-token energy. Must be user-supplied with a source."
+    },
+    {
+      "id": "fx.USD->MUR",
+      "value": null,
+      "unit": "MUR per USD",
+      "evidence": "user",
+      "note": "Enter with date and source (e.g. Bank of Mauritius indicative rate). Stored in each scenario file."
+    }
+  ]
+}
