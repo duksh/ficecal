@@ -1,0 +1,137 @@
+{
+  "instrument": "ficecal-expert-review",
+  "version": "1.1.0",
+  "appVersion": "dry-run",
+  "startedAt": "2027-01-11T09:00:00.000Z",
+  "consent": true,
+  "participant": {
+    "code": "DRY-07",
+    "discipline": "Information security",
+    "experience": "6 to 10 years",
+    "sector": "Synthetic dry run"
+  },
+  "tasks": {
+    "t1": {
+      "outcome": "completed",
+      "check": 0,
+      "ease": 5,
+      "comment": ""
+    },
+    "t2": {
+      "outcome": "completed",
+      "check": 1,
+      "ease": 5,
+      "comment": ""
+    },
+    "t3": {
+      "outcome": "completed",
+      "check": 2,
+      "ease": 7,
+      "comment": ""
+    }
+  },
+  "layers": {
+    "L1": {
+      "ratings": {
+        "relevance": 4,
+        "rigour": 3,
+        "completeness": 3,
+        "fair": 4,
+        "security": 3,
+        "operationalised": 3
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": "Would like an explicit escalation threshold in the tool."
+    },
+    "L2": {
+      "ratings": {
+        "relevance": 4,
+        "rigour": 4,
+        "completeness": 3,
+        "fair": 4,
+        "security": 3,
+        "operationalised": 4
+      },
+      "cosoConfirm": false,
+      "cosoAlternative": [
+        "Financial"
+      ],
+      "comment": ""
+    },
+    "L3": {
+      "ratings": {
+        "relevance": 3,
+        "rigour": 4,
+        "completeness": 3,
+        "fair": 4,
+        "security": 2,
+        "operationalised": 4
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": ""
+    },
+    "L4": {
+      "ratings": {
+        "relevance": 4,
+        "rigour": 4,
+        "completeness": 3,
+        "fair": 4,
+        "security": 3,
+        "operationalised": 4
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": "Carbon is covered, but the layer says little about securing the compliance evidence itself."
+    },
+    "L5": {
+      "ratings": {
+        "relevance": 4,
+        "rigour": 3,
+        "completeness": 3,
+        "fair": 4,
+        "security": 2,
+        "operationalised": 4
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": "The board pack is the strongest part for a CFO audience."
+    }
+  },
+  "crossCutting": {
+    "security": {
+      "relevance": 4,
+      "placement": "cross-cutting",
+      "comment": ""
+    },
+    "wtcv": {
+      "relevance": 4,
+      "placement": "cross-cutting",
+      "comment": ""
+    }
+  },
+  "fiveLayers": {
+    "agreement": 4,
+    "comment": ""
+  },
+  "sus": [
+    3,
+    2,
+    4,
+    2,
+    5,
+    1,
+    5,
+    2,
+    3,
+    2
+  ],
+  "open": {
+    "missing": "",
+    "barriers": "Getting FOCUS exports approved by the security team.",
+    "other": ""
+  },
+  "submittedAt": "2027-01-11T10:00:00.000Z",
+  "hash": "624ad0ecb53624530320c4a6a56fa57c44cc8dcd5d7be25b0bd4bdfc716b4a07"
+}

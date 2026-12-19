@@ -1,0 +1,137 @@
+{
+  "instrument": "ficecal-expert-review",
+  "version": "1.1.0",
+  "appVersion": "dry-run",
+  "startedAt": "2027-01-10T09:00:00.000Z",
+  "consent": true,
+  "participant": {
+    "code": "DRY-01",
+    "discipline": "FinOps",
+    "experience": "6 to 10 years",
+    "sector": "Synthetic dry run"
+  },
+  "tasks": {
+    "t1": {
+      "outcome": "completed",
+      "check": 0,
+      "ease": 6,
+      "comment": ""
+    },
+    "t2": {
+      "outcome": "completed",
+      "check": 1,
+      "ease": 5,
+      "comment": ""
+    },
+    "t3": {
+      "outcome": "completed",
+      "check": 2,
+      "ease": 6,
+      "comment": ""
+    }
+  },
+  "layers": {
+    "L1": {
+      "ratings": {
+        "relevance": 3,
+        "rigour": 4,
+        "completeness": 4,
+        "fair": null,
+        "security": 4,
+        "operationalised": 2
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": ""
+    },
+    "L2": {
+      "ratings": {
+        "relevance": 4,
+        "rigour": 4,
+        "completeness": 4,
+        "fair": 4,
+        "security": 4,
+        "operationalised": 3
+      },
+      "cosoConfirm": false,
+      "cosoAlternative": [
+        "Financial"
+      ],
+      "comment": ""
+    },
+    "L3": {
+      "ratings": {
+        "relevance": 4,
+        "rigour": 4,
+        "completeness": 4,
+        "fair": 4,
+        "security": 4,
+        "operationalised": 4
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": ""
+    },
+    "L4": {
+      "ratings": {
+        "relevance": 4,
+        "rigour": 4,
+        "completeness": 4,
+        "fair": 4,
+        "security": 3,
+        "operationalised": 4
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": "Carbon is covered, but the layer says little about securing the compliance evidence itself."
+    },
+    "L5": {
+      "ratings": {
+        "relevance": 4,
+        "rigour": 3,
+        "completeness": 4,
+        "fair": 4,
+        "security": 4,
+        "operationalised": 4
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": ""
+    }
+  },
+  "crossCutting": {
+    "security": {
+      "relevance": 4,
+      "placement": "cross-cutting",
+      "comment": ""
+    },
+    "wtcv": {
+      "relevance": 3,
+      "placement": "cross-cutting",
+      "comment": ""
+    }
+  },
+  "fiveLayers": {
+    "agreement": 3,
+    "comment": ""
+  },
+  "sus": [
+    4,
+    2,
+    4,
+    2,
+    4,
+    1,
+    4,
+    2,
+    5,
+    2
+  ],
+  "open": {
+    "missing": "",
+    "barriers": "",
+    "other": ""
+  },
+  "submittedAt": "2027-01-10T10:00:00.000Z",
+  "hash": "9fe623157ee021258489f191a5ef9c19753a736f1ae1834c13cd29d3fc24c2f5"
+}

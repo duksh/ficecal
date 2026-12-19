@@ -10,7 +10,7 @@
 import { canonicalJson, itemValidity, proportion, scaleValidityAverage, sha256Hex, summarise, susScore, type ItemValidity, type Summary } from '@ficecal/engine';
 
 export const INSTRUMENT_ID = 'ficecal-expert-review';
-export const INSTRUMENT_VERSION = '1.0.0';
+export const INSTRUMENT_VERSION = '1.1.0';
 
 export type LayerId = 'L1' | 'L2' | 'L3' | 'L4' | 'L5';
 export type CriterionId = 'relevance' | 'rigour' | 'completeness' | 'fair' | 'security' | 'operationalised';
@@ -21,11 +21,11 @@ export const LAYERS: { id: LayerId; name: string; summary: string; inFiceCal: st
   { id: 'L2', name: 'Cloud-Enabled Delivery Patterns', summary: 'How AI workloads are delivered: AI APIs, serverless, Kubernetes, multi-cloud, region choice.',
     inFiceCal: 'Model and price catalogue, region choice for carbon, FOCUS service and region breakdowns.', coso: 'Operational and strategic risk' },
   { id: 'L3', name: 'AI-Enhanced FinOps Loop', summary: 'Cost per token, task and outcome; FOCUS data; commitments; unit economics governed through FinOps Scopes.',
-    inFiceCal: 'AI Use-Case Check, FOCUS Explorer (Cost and Usage, Contract Commitment, SKU Price), Model Lab.', coso: 'Financial risk' },
+    inFiceCal: 'AI Use-Case Check, FOCUS Explorer (all five FOCUS 1.5 datasets, invoice reconciliation and the official FOCUS rules), Model Lab.', coso: 'Financial risk' },
   { id: 'L4', name: 'Sustainability and Compliance Overlay', summary: 'Carbon per task, carbon-aware region choice, embodied carbon, regulatory foresight.',
     inFiceCal: 'Carbon per task panel with dated grid intensity and a region comparison.', coso: 'Compliance and reputational risk' },
   { id: 'L5', name: 'Executive Accountability Mechanism', summary: 'Board-level reporting of AI value and risk, reported vs booked value, audit trail.',
-    inFiceCal: 'Investment Case (naive vs workforce-adjusted ROI), scenario files with SHA-256 fingerprints.', coso: 'Strategic risk' },
+    inFiceCal: 'Board pack (layer statuses, reported vs bookable value, tamper-evident audit log), Investment Case (naive vs workforce-adjusted ROI), scenario files with SHA-256 fingerprints.', coso: 'Strategic risk' },
 ];
 
 export const CRITERIA: { id: CriterionId; label: string; question: string; anchors: [string, string, string, string] }[] = [
@@ -61,10 +61,11 @@ export const TASKS: { id: TaskId; title: string; route: string; steps: string[];
   {
     id: 't2', title: 'Check a cloud and AI bill in FOCUS format', route: '#/focus',
     steps: [
-      'Open the FOCUS Explorer and press "Try the sample files". This loads a synthetic bill, its contracts and its price list.',
+      'Open the FOCUS Explorer and press "Try the sample files". This loads a synthetic bill with its contracts, price list, invoices and billing periods.',
       'Find the effective savings rate and the cost per million AI tokens.',
       'Scroll to the contract commitments and see which one is behind pace.',
       'Scroll to the price list and see whether every price was charged correctly.',
+      'Scroll to the invoices and see whether each one agrees with the usage data.',
     ],
     check: { question: 'Which contract commitment is behind pace?', options: ['1-year spend agreement', 'Prepaid Solora token pack, Q4', 'Business support plan from January', 'None of them'], correct: 1 },
   },
@@ -274,4 +275,82 @@ export function responsesToCsv(rs: ReviewResponse[]): string {
     add('open', 'other', r.open.other);
   }
   return rows.map((row) => row.map(csvCell).join(',')).join('\n') + '\n';
+}
+
+/* ------------------------------------------------------- thesis tables -- */
+
+/** I-CVI below this is flagged for revision (Lynn, 1986, for panels of six or more; Polit & Beck, 2006). */
+export const ICVI_KEEP = 0.78;
+/** S-CVI/Ave at or above this is excellent (Polit & Beck, 2006). */
+export const SCVI_EXCELLENT = 0.9;
+
+const f2 = (x: number | null) => (x === null ? 'n/a' : x.toFixed(2));
+const md = (s: string) => s.replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ').trim();
+const share = (p: { n: number; yes: number; share: number | null }) => (p.share === null ? 'n/a' : `${Math.round(p.share * 100)}% (${p.yes}/${p.n})`);
+
+/**
+ * The panel results as Markdown tables for the thesis chapter, with the
+ * decision rule applied to every item and the free-text answers grouped by
+ * question (labelled only with participant codes) for thematic analysis.
+ */
+export function panelToMarkdown(rs: ReviewResponse[], a: PanelAnalysis = analysePanel(rs), generatedAt = new Date().toISOString()): string {
+  const out: string[] = [];
+  const line = (...xs: string[]) => out.push(...xs);
+  line(
+    '# FiceCal expert panel results (Activity 3)', '',
+    `Instrument ${INSTRUMENT_ID} v${INSTRUMENT_VERSION}. ${a.n} expert${a.n === 1 ? '' : 's'}: ${Object.entries(a.disciplines).map(([k, v]) => `${k} ${v}`).join(', ') || 'disciplines not given'}. Generated ${generatedAt.slice(0, 10)}.`, '',
+    `Decision rule: an item is kept when I-CVI ≥ ${ICVI_KEEP} (Lynn, 1986) and flagged for revision otherwise. κ* is the modified kappa (Polit, Beck & Owen, 2007); S-CVI/Ave ≥ ${SCVI_EXCELLENT} is excellent (Polit & Beck, 2006). Ratings of "can't judge" are left out of n.`, '',
+    '## Table A. Content validity by layer and criterion', '',
+    '| Layer | Criterion | n | Agree (3 or 4) | I-CVI | κ* | κ* rating | Decision |',
+    '| :--- | :--- | ---: | ---: | ---: | ---: | :--- | :--- |',
+  );
+  const flagged: string[] = [];
+  for (const l of LAYERS)
+    for (const c of CRITERIA) {
+      const v = a.validity[l.id][c.id];
+      const decision = v.index === null ? 'no ratings' : v.index >= ICVI_KEEP ? 'Keep' : 'Revise';
+      if (decision === 'Revise') flagged.push(`${l.id} ${c.label}`);
+      line(`| ${l.id} ${l.name} | ${c.label} | ${v.n} | ${v.agree} | ${f2(v.index)} | ${f2(v.kappa)} | ${v.rating ?? 'n/a'} | ${decision} |`);
+    }
+  line('', '## Table B. Scale-level content validity (S-CVI/Ave over the five layers)', '', '| Criterion | S-CVI/Ave | Excellent (≥ 0.90) |', '| :--- | ---: | :--- |');
+  for (const c of CRITERIA) {
+    const s = a.scale[c.id];
+    line(`| ${c.label} | ${f2(s)} | ${s === null ? 'n/a' : s >= SCVI_EXCELLENT ? 'Yes' : 'No'} |`);
+  }
+  line('', `Items flagged for revision: ${flagged.length ? flagged.join('; ') : 'none'}.`, '');
+  line('## Table C. COSO cross-walk (proposal Table 4)', '', '| Layer | Proposed category | Confirmed | Alternatives chosen by those who disagree |', '| :--- | :--- | ---: | :--- |');
+  for (const l of LAYERS) {
+    const c = a.coso[l.id];
+    line(`| ${l.id} ${l.name} | ${l.coso} | ${share(c.confirm)} | ${Object.entries(c.alternatives).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ${v}`).join(', ') || '—'} |`);
+  }
+  line('', '## Table D. Cross-cutting properties and the five-layer structure (RQ5)', '', '| Property | Relevance I-CVI | Across all layers | Own layer | Not needed |', '| :--- | ---: | ---: | ---: | ---: |');
+  for (const x of CROSS_CUTTING) {
+    const c = a.crossCutting[x.id];
+    line(`| ${x.name} | ${f2(c.relevance.index)} | ${c.placement['cross-cutting'] ?? 0} | ${c.placement['own-layer'] ?? 0} | ${c.placement['not-needed'] ?? 0} |`);
+  }
+  const fl = a.fiveLayers;
+  line('', `"Five layers is the right structure" (1 = strongly disagree, 5 = strongly agree): mean ${f2(fl.mean)}, SD ${f2(fl.sd)}, range ${fl.min ?? 'n/a'}–${fl.max ?? 'n/a'}, n = ${fl.n}.`, '');
+  line('## Table E. Scripted tasks and usability', '', '| Task | Finished | Check answered correctly | Ease, mean (1 to 7) |', '| :--- | ---: | ---: | ---: |');
+  TASKS.forEach((t, k) => {
+    const x = a.tasks[t.id];
+    line(`| ${k + 1}. ${t.title} | ${share(x.completed)} | ${share(x.correct)} | ${f2(x.ease.mean)} |`);
+  });
+  const s = a.sus;
+  line('', `System Usability Scale: mean ${s.mean === null ? 'n/a' : s.mean.toFixed(1)}, SD ${s.sd === null ? 'n/a' : s.sd.toFixed(1)}, range ${s.min ?? 'n/a'}–${s.max ?? 'n/a'}, n = ${s.n} complete questionnaires (about 68 is average; Bangor, Kortum & Miller, 2008).`, '');
+
+  line('## Appendix. Free-text answers, for thematic analysis', '');
+  const block = (title: string, items: [string, string][]) => {
+    const given = items.filter(([, t]) => t.trim());
+    if (!given.length) return;
+    line(`### ${title}`, '', ...given.map(([code, t]) => `- **${md(code)}:** ${md(t)}`), '');
+  };
+  const code = (r: ReviewResponse) => r.participant.code || '?';
+  TASKS.forEach((t, k) => block(`Task ${k + 1}: ${t.title}`, rs.map((r) => [code(r), r.tasks[t.id]?.comment ?? ''])));
+  for (const l of LAYERS) block(`${l.id} ${l.name}`, rs.map((r) => [code(r), r.layers[l.id]?.comment ?? '']));
+  for (const x of CROSS_CUTTING) block(x.name, rs.map((r) => [code(r), r.crossCutting[x.id]?.comment ?? '']));
+  block('Five-layer structure', rs.map((r) => [code(r), r.fiveLayers.comment]));
+  block('What is missing', rs.map((r) => [code(r), r.open.missing]));
+  block('Barriers to adoption', rs.map((r) => [code(r), r.open.barriers]));
+  block('Anything else', rs.map((r) => [code(r), r.open.other]));
+  return out.join('\n').replace(/\n{3,}/g, '\n\n') + '\n';
 }

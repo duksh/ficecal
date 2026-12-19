@@ -1,0 +1,135 @@
+{
+  "instrument": "ficecal-expert-review",
+  "version": "1.1.0",
+  "appVersion": "dry-run",
+  "startedAt": "2027-01-14T09:00:00.000Z",
+  "consent": true,
+  "participant": {
+    "code": "DRY-05",
+    "discipline": "Enterprise architecture",
+    "experience": "Over 10 years",
+    "sector": "Synthetic dry run"
+  },
+  "tasks": {
+    "t1": {
+      "outcome": "completed",
+      "check": 0,
+      "ease": 7,
+      "comment": ""
+    },
+    "t2": {
+      "outcome": "completed",
+      "check": 1,
+      "ease": 5,
+      "comment": ""
+    },
+    "t3": {
+      "outcome": "completed",
+      "check": 2,
+      "ease": 7,
+      "comment": ""
+    }
+  },
+  "layers": {
+    "L1": {
+      "ratings": {
+        "relevance": 3,
+        "rigour": 3,
+        "completeness": 4,
+        "fair": 4,
+        "security": 4,
+        "operationalised": 3
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": "Autonomy levels are clear, but FiceCal only shows them indirectly through the success rate."
+    },
+    "L2": {
+      "ratings": {
+        "relevance": 3,
+        "rigour": 3,
+        "completeness": 3,
+        "fair": 3,
+        "security": 3,
+        "operationalised": 4
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": ""
+    },
+    "L3": {
+      "ratings": {
+        "relevance": 4,
+        "rigour": 3,
+        "completeness": 4,
+        "fair": 3,
+        "security": 3,
+        "operationalised": 3
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": ""
+    },
+    "L4": {
+      "ratings": {
+        "relevance": 3,
+        "rigour": 4,
+        "completeness": 4,
+        "fair": null,
+        "security": 2,
+        "operationalised": 4
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": "Carbon is covered, but the layer says little about securing the compliance evidence itself."
+    },
+    "L5": {
+      "ratings": {
+        "relevance": 4,
+        "rigour": 3,
+        "completeness": 4,
+        "fair": 4,
+        "security": 3,
+        "operationalised": 4
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": ""
+    }
+  },
+  "crossCutting": {
+    "security": {
+      "relevance": 3,
+      "placement": "cross-cutting",
+      "comment": ""
+    },
+    "wtcv": {
+      "relevance": 4,
+      "placement": "cross-cutting",
+      "comment": ""
+    }
+  },
+  "fiveLayers": {
+    "agreement": 4,
+    "comment": ""
+  },
+  "sus": [
+    4,
+    1,
+    4,
+    3,
+    5,
+    1,
+    4,
+    2,
+    4,
+    3
+  ],
+  "open": {
+    "missing": "A link to ITSM change records for agent actions.",
+    "barriers": "",
+    "other": ""
+  },
+  "submittedAt": "2027-01-14T10:00:00.000Z",
+  "hash": "e72461ebefd6b215db9f1585681c9106d498b1e375ab4d6f0ec5dd79d87dba01"
+}

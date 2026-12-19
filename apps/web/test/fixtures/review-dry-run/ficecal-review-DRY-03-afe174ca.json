@@ -1,0 +1,135 @@
+{
+  "instrument": "ficecal-expert-review",
+  "version": "1.1.0",
+  "appVersion": "dry-run",
+  "startedAt": "2027-01-12T09:00:00.000Z",
+  "consent": true,
+  "participant": {
+    "code": "DRY-03",
+    "discipline": "IT service management",
+    "experience": "Over 10 years",
+    "sector": "Synthetic dry run"
+  },
+  "tasks": {
+    "t1": {
+      "outcome": "completed",
+      "check": 0,
+      "ease": 5,
+      "comment": ""
+    },
+    "t2": {
+      "outcome": "completed",
+      "check": 1,
+      "ease": 7,
+      "comment": ""
+    },
+    "t3": {
+      "outcome": "completed",
+      "check": 2,
+      "ease": 5,
+      "comment": ""
+    }
+  },
+  "layers": {
+    "L1": {
+      "ratings": {
+        "relevance": 4,
+        "rigour": 4,
+        "completeness": 3,
+        "fair": null,
+        "security": 4,
+        "operationalised": 3
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": "Autonomy levels are clear, but FiceCal only shows them indirectly through the success rate."
+    },
+    "L2": {
+      "ratings": {
+        "relevance": 4,
+        "rigour": 4,
+        "completeness": 3,
+        "fair": null,
+        "security": 4,
+        "operationalised": 4
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": ""
+    },
+    "L3": {
+      "ratings": {
+        "relevance": 4,
+        "rigour": 3,
+        "completeness": 4,
+        "fair": 4,
+        "security": 4,
+        "operationalised": 4
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": ""
+    },
+    "L4": {
+      "ratings": {
+        "relevance": 4,
+        "rigour": 3,
+        "completeness": 4,
+        "fair": 4,
+        "security": 2,
+        "operationalised": 4
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": "Regulatory foresight is hard to rate without examples from Mauritius."
+    },
+    "L5": {
+      "ratings": {
+        "relevance": 4,
+        "rigour": 3,
+        "completeness": 4,
+        "fair": 4,
+        "security": 4,
+        "operationalised": 4
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": ""
+    }
+  },
+  "crossCutting": {
+    "security": {
+      "relevance": 4,
+      "placement": "cross-cutting",
+      "comment": ""
+    },
+    "wtcv": {
+      "relevance": 3,
+      "placement": "cross-cutting",
+      "comment": ""
+    }
+  },
+  "fiveLayers": {
+    "agreement": 4,
+    "comment": ""
+  },
+  "sus": [
+    4,
+    2,
+    5,
+    2,
+    3,
+    3,
+    3,
+    2,
+    4,
+    1
+  ],
+  "open": {
+    "missing": "",
+    "barriers": "",
+    "other": ""
+  },
+  "submittedAt": "2027-01-12T10:00:00.000Z",
+  "hash": "afe174ca781bdc5636e03fff0200c0068a8caea26ffb263004497dea7285d5e4"
+}

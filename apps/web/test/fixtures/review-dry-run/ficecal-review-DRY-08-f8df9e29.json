@@ -1,0 +1,135 @@
+{
+  "instrument": "ficecal-expert-review",
+  "version": "1.1.0",
+  "appVersion": "dry-run",
+  "startedAt": "2027-01-12T09:00:00.000Z",
+  "consent": true,
+  "participant": {
+    "code": "DRY-08",
+    "discipline": "Information security",
+    "experience": "Over 10 years",
+    "sector": "Synthetic dry run"
+  },
+  "tasks": {
+    "t1": {
+      "outcome": "completed",
+      "check": 0,
+      "ease": 6,
+      "comment": ""
+    },
+    "t2": {
+      "outcome": "partly",
+      "check": 0,
+      "ease": 6,
+      "comment": "Not sure which bar is the pace line."
+    },
+    "t3": {
+      "outcome": "completed",
+      "check": 2,
+      "ease": 7,
+      "comment": ""
+    }
+  },
+  "layers": {
+    "L1": {
+      "ratings": {
+        "relevance": 4,
+        "rigour": 4,
+        "completeness": 4,
+        "fair": 3,
+        "security": 2,
+        "operationalised": 3
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": "Autonomy levels are clear, but FiceCal only shows them indirectly through the success rate."
+    },
+    "L2": {
+      "ratings": {
+        "relevance": 4,
+        "rigour": 3,
+        "completeness": 4,
+        "fair": 4,
+        "security": 4,
+        "operationalised": 3
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": ""
+    },
+    "L3": {
+      "ratings": {
+        "relevance": 3,
+        "rigour": 4,
+        "completeness": 4,
+        "fair": 4,
+        "security": 2,
+        "operationalised": 4
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": ""
+    },
+    "L4": {
+      "ratings": {
+        "relevance": 4,
+        "rigour": 4,
+        "completeness": 4,
+        "fair": 4,
+        "security": 2,
+        "operationalised": 4
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": ""
+    },
+    "L5": {
+      "ratings": {
+        "relevance": 4,
+        "rigour": 4,
+        "completeness": 4,
+        "fair": 3,
+        "security": 4,
+        "operationalised": 3
+      },
+      "cosoConfirm": true,
+      "cosoAlternative": [],
+      "comment": ""
+    }
+  },
+  "crossCutting": {
+    "security": {
+      "relevance": 4,
+      "placement": "cross-cutting",
+      "comment": ""
+    },
+    "wtcv": {
+      "relevance": 4,
+      "placement": "cross-cutting",
+      "comment": ""
+    }
+  },
+  "fiveLayers": {
+    "agreement": 4,
+    "comment": ""
+  },
+  "sus": [
+    5,
+    3,
+    5,
+    1,
+    5,
+    2,
+    5,
+    3,
+    4,
+    2
+  ],
+  "open": {
+    "missing": "",
+    "barriers": "",
+    "other": ""
+  },
+  "submittedAt": "2027-01-12T10:00:00.000Z",
+  "hash": "f8df9e2922d930dee6581634bcf76eca95c33f42f0d68391fb4d1c2e04eecfab"
+}
