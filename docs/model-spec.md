@@ -176,7 +176,20 @@ The 50%-realisation row confirms the structure: Option B's automation savings ar
 
 **Recommendation for the proposal or thesis:** state the rework assumptions and the uplift base explicitly. The 10% uplift does not obviously produce 37.5. For example, 75 remaining FTE × 0.9 × 10% × 5 years = 33.75. An examiner recomputing Table 2 will look for these.
 
-*Tests:* `waRoi.test.ts` (3).
+### 5.4 Break-even realisation and the Investment Case screen
+
+`breakEvenRealisation` gives the share of planned automation savings needed for WA-ROI = 0:
+r* = (total cost − avoided hiring − augmentation uplift) ÷ automation savings, floored at 0. With the Table 2 inputs:
+
+| | Naive view | Option A | Option B |
+|---|---|---|---|
+| Break-even realisation | 33% (60 ÷ 180) | 64% (115 ÷ 180) | 0%: pays back even if no automation savings arrive (105 > 83.25) |
+
+This is the board-level reading of Table 2. Option A is the most exposed to the realisation risk the proposal discusses, while Option B's return rests on redeployment and augmentation. Because of that, the augmentation value (implied as 37.5) deserves the closest evidence in the expert panel.
+
+The web screen (`apps/web/src/screens/InvestmentCase.tsx`) has a realisation slider and an ROI-vs-realisation chart for all three views, and it reproduces every Table 2 cell (`apps/web/test/investment.test.ts`).
+
+*Tests:* `waRoi.test.ts` (4).
 
 ## 6. Carbon — `carbon/carbon.ts`
 

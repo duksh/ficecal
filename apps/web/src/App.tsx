@@ -4,6 +4,7 @@ import { Home } from './screens/Home';
 import { Learn } from './screens/Learn';
 import { ComingSoon } from './screens/ComingSoon';
 import { FocusExplorer } from './screens/FocusExplorer';
+import { InvestmentCase } from './screens/InvestmentCase';
 
 export type Route = 'home' | 'use-case' | 'focus' | 'investment' | 'lab' | 'learn';
 
@@ -55,7 +56,7 @@ export function App() {
         {route === 'home' && <Home />}
         {route === 'use-case' && <UseCaseCheck />}
         {route === 'focus' && <FocusExplorer />}
-        {route === 'investment' && <ComingSoon title="Investment Case" text="Compare the naive FinOps ROI with the Workforce-Adjusted ROI (severance, reskilling, redeployment, augmentation and rework), including what happens if only half the planned savings arrive." />}
+        {route === 'investment' && <InvestmentCase />}
         {route === 'lab' && <ComingSoon title="Model Lab" text="For researchers and expert reviewers: the assumption register, sensitivity charts, and loading saved scenario files to reproduce any result." />}
         {route === 'learn' && <Learn />}
       </main>

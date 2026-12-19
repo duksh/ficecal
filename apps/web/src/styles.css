@@ -123,3 +123,21 @@ table.data caption { text-align: left; font-weight: 700; margin-bottom: .4rem; }
 table.data th, table.data td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 table.data td { font-variant-numeric: tabular-nums; }
 table.data thead th { color: var(--muted); font-weight: 600; }
+
+/* Investment Case */
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.roichart figcaption { font-weight: 700; margin-bottom: .5rem; }
+.legend { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; padding: 0; margin: 0 0 .5rem; font-size: .85rem; color: var(--ink); }
+.legend li { display: flex; align-items: center; gap: .4rem; }
+.chart-wrap { position: relative; overflow-x: auto; }
+.chart-wrap svg { width: 100%; min-width: 520px; height: auto; display: block; touch-action: pan-y; }
+.chart-wrap .grid { stroke: #e6e8eb; stroke-width: 1; }
+.chart-wrap .zero { stroke: #8a9099; stroke-width: 1; }
+.chart-wrap .marker { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 2 3; }
+.chart-wrap .crosshair { stroke: var(--muted); stroke-width: 1; }
+.chart-wrap .tick { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.chart-wrap .axis-title { font-size: 12px; fill: var(--muted); }
+.chart-wrap .end-label { font-size: 12px; fill: var(--ink); font-weight: 600; }
+.tooltip { position: absolute; top: .5rem; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: .4rem .6rem; font-size: .8rem; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,.08); white-space: nowrap; }
+.table-scroll { overflow-x: auto; }
+table.data tr.strong th, table.data tr.strong td { font-weight: 700; }
