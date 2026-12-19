@@ -292,3 +292,32 @@ fieldset.controls .check input { margin-top: .3rem; }
 }
 .bs-grid > section { min-width: 0; overflow-x: auto; }
 @media print { .bs-grid > section { overflow: visible; } }
+
+/* Official FOCUS rules */
+.or-verdict { font-weight: 700; font-size: 1.05rem; margin: .5rem 0; }
+.or-good-text { color: var(--good); }
+.or-warn-text { color: var(--warn); }
+.or-bad-text { color: var(--bad); }
+.or-bar { display: flex; height: 1.1rem; border-radius: 4px; overflow: hidden; background: var(--bg); margin: .5rem 0 .35rem; }
+.or-seg { display: block; min-width: 3px; }
+.or-good { background: var(--good); }
+.or-bad { background: var(--bad); }
+.or-warn { background: var(--warn); }
+.or-info { background: var(--accent); }
+.or-none { background: repeating-linear-gradient(45deg, #fff, #fff 4px, #d5d9de 4px, #d5d9de 8px); }
+.or-skip { background: #a9afb7; }
+.or-legend { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .85rem; }
+.or-swatch { display: inline-block; width: .8rem; height: .8rem; border-radius: 2px; vertical-align: -.1rem; border: 1px solid rgba(0,0,0,.15); }
+.or-conditions { margin-bottom: 1rem; }
+.or-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0 1rem; }
+.or-grid .check { font-size: .9rem; }
+.or-grid .hint { display: inline; }
+.or-id { font-size: .7rem; color: var(--muted); white-space: nowrap; }
+.or-note { display: block; font-weight: 400; margin-top: .2rem; }
+.or-list { font-size: .85rem; padding-left: 1.1rem; }
+.or-list li { margin-bottom: .3rem; }
+.official table.data th[scope="row"] { font-weight: 400; }
+.or-may { background: #e3e6ea; }
+.or-grid .check > span { overflow-wrap: anywhere; min-width: 0; }
+.official td { overflow-wrap: anywhere; }
+.or-grid .check input { flex-shrink: 0; }

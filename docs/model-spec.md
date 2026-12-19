@@ -346,6 +346,26 @@ One page that answers the CFO's question "Is AI delivering value we can book, an
 
 ---
 
+## 7e. Official FOCUS rules — `packages/focus/src/rules.ts`
+
+**Source.** The FOCUS 1.5 requirements model (`specification/requirements_model/releases/1.5`, spec repo tag v1.5, commit 09d09ab, CC BY 4.0). `scripts/gen-focus-rules.mjs` keeps the 1,010 Active rules reachable from the Cost and Usage (790) and Contract Commitment (220) dataset roots. The model has no SKU Price rules. ISO 4217 codes for `CheckNationalCurrency` come from the FinOps Foundation's focus_validator (MIT, commit a144735).
+
+**Semantics** (mirroring focus_validator's DuckDB SQL):
+- A rule has a Requirement and an optional row Condition. Composite rules are an AND of other rules; they pass their Condition and their applicability gates (e.g. `IncludesRegions`) down to their leaves.
+- An empty cell is null. Value comparisons ignore nulls (SQL three-valued logic); null rules are explicit (`CheckValue(col, null)`). Numbers compare by value.
+- Row checks run while the file streams; `CheckDistinctCount` keeps one small set per group (cap 200,000 groups); `ColumnPresent` reads the header.
+- Not run: Dynamic rules (need human judgement), `MAY` rules (nothing to break), `CheckJSONSchema`, and any rule whose columns are absent. Each is listed with its reason.
+- `UnitFormat` is the validator's five patterns written as code (linear time), not one regular expression.
+- Severity: MUST / MUST NOT = error; SHOULD / SHOULD NOT / RECOMMENDED = warning.
+
+**Applicability.** Every rule is run; the user ticks which conditions their billing includes, and rules gated on unticked conditions read "not applicable". FiceCal pre-ticks a condition when the file has a column whose rules are gated on it; a gate on the whole dataset (Contract Commitment → `IncludesContractCommitments`) always holds.
+
+**Validation.** All 8 official Cost and Usage example files pass every rule FiceCal can run (≥150 checked each). Running the model on FiceCal's own sample found 10 real gaps (commitment columns, pricing fields that must be null without a SkuPriceId, credit costs, unit format), now fixed.
+
+**Finding (model vs text).** Rule `CCT-ContractCommitmentFulfillmentInterval-C-003-M` lists "Semi-Annually", "Annually", "Total Term" (FOCUS 1.4 values); the 1.5 column definition and the official Contract Commitment examples use "Semi-Annual", "Annual", "Full Period". The rule is run as published, with a note.
+
+**Limits.** This is FiceCal's reading of the model, not a certification; the official validator is the reference.
+
 ## 8. v1 → v2 change log (for the thesis appendix)
 
 | v1 | v2 | Reason |
@@ -363,3 +383,4 @@ One page that answers the CFO's question "Is AI delivering value we can book, an
 | No price list | FOCUS 1.5 SKU Price dataset: negotiated rates, price changes, and a check of charged unit prices against the price list | Invoice reconciliation; AAPGF Layer 2 governance |
 | No evaluation instrument | Expert review screen: I-CVI, modified kappa, S-CVI/Ave, SUS and task checks, with sealed answer files | DBA Activity 3 expert panel |
 | Health score 0–100 on the dashboard | Board pack: AAPGF layer statuses with stated rules, reported vs bookable value, evidence labels and a hash-chained audit log | AAPGF Layer 5; plan §4.4 |
+| No conformance check against the standard | 1,010 official FOCUS 1.5 requirements-model rules run in the browser, with applicability conditions the user declares | FOCUS 1.5 requirements model; artefact validity |

@@ -32,7 +32,9 @@ export function analyseFile(file: File, onProgress?: (ratio: number) => void): P
     });
   }
   // No worker (tests, very old browsers): load the reader on demand so the main bundle stays small.
-  return import('@ficecal/focus').then(({ analyseFocusAny, analyseFocusAnyCsv }) =>
+  // Imported by module path, not from the package index that the page already uses, so the
+  // bundler can split the readers and the rule model into their own chunk.
+  return Promise.all([import('@ficecal/focus/src/parquet'), import('@ficecal/focus/src/analyse')]).then(([{ analyseFocusAny }, { analyseFocusAnyCsv }]) =>
     typeof file.stream === 'function' || /\.parquet$/i.test(file.name) ? analyseFocusAny(file, onProgress) : readAsText(file).then(analyseFocusAnyCsv),
   );
 }

@@ -30,13 +30,37 @@ describe('<FocusExplorer />', () => {
     expect(screen.getByText(/All rows passed the value checks/)).toBeTruthy();
   });
 
+  it('runs the official FOCUS rules and lets the reader say which features their billing has', async () => {
+    render(<FocusExplorer />);
+    await userEvent.upload(screen.getByLabelText('Choose CSV or Parquet files'), csvFile(SAMPLE, 'focus-1.5-sample.csv'));
+    expect(await screen.findByRole('heading', { name: '6. Official FOCUS 1.5 rules' })).toBeTruthy();
+    expect(screen.getByText('Every rule FiceCal could run holds.')).toBeTruthy();
+    // Regions are ticked because the file has RegionId; split cost allocation is not.
+    expect((screen.getByRole('checkbox', { name: /^Regions/ }) as HTMLInputElement).checked).toBe(true);
+    const split = screen.getByRole('checkbox', { name: /^Split cost allocation/ }) as HTMLInputElement;
+    expect(split.checked).toBe(false);
+    await userEvent.click(split);
+    expect(screen.getByText(/MUST rules broken\./)).toBeTruthy();
+    expect(screen.getByText(/CostAndUsage MUST include AllocatedMethodId/)).toBeTruthy();
+  });
+
+  it('flags the official model’s outdated interval names on the Contract Commitment sample', async () => {
+    render(<FocusExplorer />);
+    await userEvent.upload(screen.getByLabelText('Choose CSV or Parquet files'), csvFile(CC_SAMPLE, 'cc.csv'));
+    expect(await screen.findByRole('heading', { name: 'Official FOCUS 1.5 rules for Contract Commitment' })).toBeTruthy();
+    expect((screen.getByRole('checkbox', { name: /^Contract commitments/ }) as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByText('1 MUST rule broken.')).toBeTruthy();
+    expect(screen.getByText(/may be a gap in the model, not in your file/)).toBeTruthy();
+  });
+
   it('lists what to fix in a broken file', async () => {
     render(<FocusExplorer />);
     await userEvent.upload(screen.getByLabelText('Choose CSV or Parquet files'), csvFile('BilledCost,ProviderName\n$5,Aura\n'));
     expect(await screen.findByText(/problems to fix/)).toBeTruthy();
     expect(screen.getByText(/missing: /)).toBeTruthy();
     expect(screen.getByText(/removed in FOCUS 1.4/)).toBeTruthy();
-    expect(screen.getByText('1: $5')).toBeTruthy();
+    // Found by FiceCal's own checks and by the official rules (type and number format).
+    expect(screen.getAllByText('1: $5').length).toBeGreaterThanOrEqual(2);
   });
 
   it('refuses other file types with a clear message', async () => {
