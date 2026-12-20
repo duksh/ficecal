@@ -3,6 +3,7 @@
  * sent to a colleague re-opens the same verdict and nothing is stored anywhere.
  *
  * Cloud: #/start?check=cloud&bill=2000000&cover=25&traced=65&customers=40000&cur=MUR&lang=en
+ * Bill:  …&source=bill&months=2&unused=39.8&util=90.5 (figures read from a FOCUS file)
  * AI:    #/start?check=ai&task=support&volume=20000&hand=95&cur=MUR&lang=fr
  */
 import { CURRENCIES, type Currency, type Lang } from './money';
@@ -24,6 +25,14 @@ export function toQuery(s: Shared): string {
     q.set('cover', pct(s.cloud.cover));
     q.set('traced', pct(s.cloud.traced));
     if (s.cloud.customers) q.set('customers', String(s.cloud.customers));
+    const m = s.cloud.measured;
+    if (m) {
+      q.set('source', 'bill');
+      q.set('months', String(m.months));
+      q.set('unused', String(Math.round(m.unusedPerMonth * 100) / 100));
+      if (m.utilisation !== null) q.set('util', pct(m.utilisation));
+      if (!m.coverMeasured) q.set('cover_by', 'you');
+    }
   } else {
     q.set('task', s.task);
     q.set('volume', String(s.volume));
@@ -50,7 +59,15 @@ export function fromQuery(query: string): Shared | null {
     const customers = q.has('customers') ? num(q.get('customers')) : undefined;
     if (!(bill > 0) || !(cover >= 0 && cover <= 1) || !(traced >= 0 && traced <= 1)) return null;
     if (customers !== undefined && !(customers > 0)) return null;
-    return { check: 'cloud', cloud: { bill, cover, traced, ...(customers ? { customers } : {}) }, cur, lang };
+    let measured: CloudInputs['measured'];
+    if (q.get('source') === 'bill') {
+      const months = num(q.get('months'));
+      const unusedPerMonth = num(q.get('unused'));
+      const util = q.has('util') ? num(q.get('util')) / 100 : null;
+      if (!(months >= 1) || !(unusedPerMonth >= 0) || (util !== null && !(util >= 0 && util <= 1))) return null;
+      measured = { months, unusedPerMonth, utilisation: util, coverMeasured: q.get('cover_by') !== 'you' };
+    }
+    return { check: 'cloud', cloud: { bill, cover, traced, ...(customers ? { customers } : {}), ...(measured ? { measured } : {}) }, cur, lang };
   }
   if (q.get('check') === 'ai') {
     const task = q.get('task') as TaskKind;

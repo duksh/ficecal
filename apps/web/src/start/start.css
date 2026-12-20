@@ -125,3 +125,12 @@
 @media print {
   .fd .fd-head, .fd .fd-foot, .fd .fd-ctas, .fd .fd-share { display: none; }
 }
+
+/* Drop a FOCUS bill */
+.fd .fd-drop { margin: 1.25rem 0 .5rem; padding: 1rem 1.1rem; border: 2px dashed #b9c2cc; border-radius: 14px; background: #fff; max-width: 560px; }
+.fd .fd-drop.fd-over { border-color: var(--fd-brand); background: #eef5fb; }
+.fd .fd-drop p { margin: 0 0 .5rem; }
+.fd .fd-drop-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .5rem; }
+.fd .fd-drop .fd-btn { padding: .5rem .9rem; font-size: .95rem; }
+.fd .fd-drop label.fd-btn:focus-within { outline: 3px solid #e69f00; }
+.fd .fd-banner { display: block; width: fit-content; padding: .45rem .9rem; border-radius: 10px; font-weight: 600; margin: 0 0 1rem; }

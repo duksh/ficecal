@@ -9,7 +9,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } 
 import { FICECAL_RELEASE } from '../lib/release';
 import { STRINGS, type Strings } from './strings';
 import { CURRENCIES, FX_AS_OF, PER_USD, convert, fmtMoney, fmtNumber, fmtPct, type Currency, type Lang } from './money';
-import { evaluateCloud, type CloudInputs, type CloudResult, type Evidence } from './cloudCheck';
+import { evaluateCloud, type CloudInputs, type CloudResult, type Evidence, type MeasuredFacts } from './cloudCheck';
+import { measureBill, type BillProblem } from './billCheck';
+import { analyseFile } from '../lib/focusFile';
 import { evaluateAi, PRESETS, TASKS, type AiCheck, type TaskKind } from './aiCheck';
 import { fromQuery, queryFromHash, shareUrl, type Shared } from './share';
 import './start.css';
@@ -18,7 +20,9 @@ type Screen = 'home' | 'pick' | 'cloud' | 'ai' | 'verdict' | 'about';
 type Check = 'cloud' | 'ai';
 type View = 'board' | 'expert';
 
-interface CloudForm { bill: string; cover: string; traced: string; customers: string }
+/** Figures read from a FOCUS bill, and the answers they filled in (so an edit drops the "From your bill" label). */
+interface FromBill { facts: MeasuredFacts; bill: string; cover: string }
+interface CloudForm { bill: string; cover: string; traced: string; customers: string; fromBill?: FromBill }
 interface AiForm { task: TaskKind; volume: string; hand: string }
 
 const EXAMPLE_CLOUD_MUR = { bill: 2_000_000, cover: 0.25, traced: 0.65 };
@@ -44,8 +48,18 @@ export function cloudInputsOf(f: CloudForm): CloudInputs | null {
   const customers = f.customers.trim() === '' ? undefined : num(f.customers);
   if (!(bill > 0) || !(cover >= 0 && cover <= 1) || !(traced >= 0 && traced <= 1)) return null;
   if (customers !== undefined && !(customers > 0)) return null;
-  return { bill, cover, traced, ...(customers ? { customers } : {}) };
+  const measured = measuredOf(f);
+  return { bill, cover, traced, ...(customers ? { customers } : {}), ...(measured ? { measured } : {}) };
 }
+
+/** The bill's facts, while the bill answer is still the one read from the file. */
+function measuredOf(f: CloudForm): MeasuredFacts | undefined {
+  const b = f.fromBill;
+  if (!b || b.bill !== f.bill) return undefined;
+  return { ...b.facts, coverMeasured: b.facts.coverMeasured && b.cover === f.cover };
+}
+
+const pctText = (share: number) => String(Math.round(share * 1000) / 10);
 
 function readShared(): Shared | null {
   if (typeof window === 'undefined') return null;
@@ -64,9 +78,12 @@ export function StartApp() {
     shared?.check === 'cloud'
       ? {
           bill: String(shared.cloud.bill),
-          cover: String(Math.round(shared.cloud.cover * 1000) / 10),
-          traced: String(Math.round(shared.cloud.traced * 1000) / 10),
+          cover: pctText(shared.cloud.cover),
+          traced: pctText(shared.cloud.traced),
           customers: shared.cloud.customers ? String(shared.cloud.customers) : '',
+          ...(shared.cloud.measured
+            ? { fromBill: { facts: shared.cloud.measured, bill: String(shared.cloud.bill), cover: pctText(shared.cloud.cover) } }
+            : {}),
         }
       : blankCloud(shared?.cur ?? 'MUR'),
   );
@@ -98,10 +115,58 @@ export function StartApp() {
       const f = 10 ** digits;
       return String(Math.round(convert(v, cur, next) * f) / f);
     };
-    setCloud((c) => ({ ...c, bill: conv(c.bill) }));
+    setCloud((c) => {
+      const bill = conv(c.bill);
+      const b = c.fromBill;
+      if (!b || b.bill !== c.bill) return { ...c, bill, fromBill: undefined };
+      const unused = convert(b.facts.unusedPerMonth, cur, next);
+      return { ...c, bill, fromBill: { ...b, bill, facts: { ...b.facts, unusedPerMonth: Math.round(unused * 100) / 100 } } };
+    });
     setAi((a) => ({ ...a, hand: conv(a.hand, 2) }));
     setCur(next);
   };
+
+  /** A FOCUS bill was read: fill the answers from it and ask only what the bill cannot tell. */
+  const [billNote, setBillNote] = useState<string | null>(null);
+  const loadBill = async (file: File) => {
+    setBillNote(t.bill.reading);
+    try {
+      const reading = measureBill(await analyseFile(file));
+      if (!reading.ok) return setBillNote(t.bill.problem(reading.problem));
+      const m = reading.bill;
+      const bill = String(Math.round(m.bill));
+      const cover = m.cover === null ? cloud.cover : pctText(m.cover);
+      setCur(m.currency);
+      setCloud((c) => ({
+        ...c,
+        bill,
+        cover,
+        fromBill: {
+          bill,
+          cover,
+          facts: { months: m.months, unusedPerMonth: Math.round(m.unusedPerMonth * 100) / 100, utilisation: m.utilisation, coverMeasured: m.cover !== null },
+        },
+      }));
+      setBillNote(t.bill.loaded(m.months, m.rows, m.currency, m.cover !== null));
+      setCheck('cloud');
+      // Skip what the bill answered: go to the cover question if it could not be read, else to owners.
+      setStep(m.cover === null ? 1 : 2);
+      go('cloud');
+    } catch (e) {
+      setBillNote(t.bill.failed((e as Error).message));
+    }
+  };
+  const sampleUrl = `${import.meta.env.BASE_URL ?? '/'}samples/focus-1.5-sample.csv`;
+  const loadSample = async () => {
+    try {
+      const res = await fetch(sampleUrl);
+      if (!res.ok) throw new Error(String(res.status));
+      await loadBill(new File([await res.text()], 'focus-1.5-sample.csv', { type: 'text/csv' }));
+    } catch (e) {
+      setBillNote(t.bill.failed((e as Error).message));
+    }
+  };
+  const drop = <BillDrop t={t} onFile={loadBill} onSample={loadSample} note={billNote} />;
 
   return (
     <div className="fd" data-view={view}>
@@ -144,10 +209,10 @@ export function StartApp() {
       </header>
 
       <main id="main" tabIndex={-1} className="fd-main">
-        {screen === 'home' && <Home t={t} lang={lang} cur={cur} start={start} headingRef={headingRef} />}
+        {screen === 'home' && <Home t={t} lang={lang} cur={cur} start={start} headingRef={headingRef} drop={drop} />}
         {screen === 'pick' && <Pick t={t} start={start} headingRef={headingRef} />}
         {screen === 'cloud' && (
-          <CloudQuestions t={t} cur={cur} form={cloud} setForm={setCloud} step={step} setStep={setStep} done={() => go('verdict')} back={() => go('pick')} headingRef={headingRef} />
+          <CloudQuestions t={t} cur={cur} form={cloud} setForm={setCloud} drop={drop} note={billNote} step={step} setStep={setStep} done={() => go('verdict')} back={() => go('pick')} headingRef={headingRef} />
         )}
         {screen === 'ai' && (
           <AiQuestions t={t} cur={cur} form={ai} setForm={setAi} step={step} setStep={setStep} done={() => go('verdict')} back={() => go('pick')} headingRef={headingRef} />
@@ -174,7 +239,7 @@ type HeadingRef = RefObject<HTMLHeadingElement | null>;
 
 /* ---------- Home ---------- */
 
-function Home({ t, lang, cur, start, headingRef }: { t: Strings; lang: Lang; cur: Currency; start: (c: Check) => void; headingRef: HeadingRef }) {
+function Home({ t, lang, cur, start, headingRef, drop }: { t: Strings; lang: Lang; cur: Currency; start: (c: Check) => void; headingRef: HeadingRef; drop: ReactNode }) {
   const [tab, setTab] = useState<Check>('cloud');
   const [boardTab, setBoardTab] = useState<Check>('cloud');
   const cloudBill = convert(EXAMPLE_CLOUD_MUR.bill, 'MUR', cur);
@@ -194,6 +259,7 @@ function Home({ t, lang, cur, start, headingRef }: { t: Strings; lang: Lang; cur
             <button type="button" className="fd-btn fd-primary" onClick={() => start('cloud')}>{t.hero.cloudCta}</button>
             <button type="button" className="fd-btn fd-primary" onClick={() => start('ai')}>{t.hero.aiCta}</button>
           </div>
+          {drop}
           <p className="fd-promise">{t.hero.promise}</p>
           <ul className="fd-reassure">
             {t.hero.reassure.map((r) => <li key={r}>{r}</li>)}
@@ -269,6 +335,50 @@ function Tabs({ t, value, onChange, label }: { t: Strings; value: Check; onChang
   );
 }
 
+/* ---------- Drop a FOCUS bill ---------- */
+
+function BillDrop({ t, onFile, onSample, note }: { t: Strings; onFile: (f: File) => void; onSample: () => void; note: string | null }) {
+  const [over, setOver] = useState(false);
+  return (
+    <div
+      className={`fd-drop${over ? ' fd-over' : ''}`}
+      onDragOver={(e) => {
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setOver(false);
+        const f = e.dataTransfer.files[0];
+        if (f) onFile(f);
+      }}
+    >
+      <p>
+        <strong>{t.bill.title}</strong> <span className="fd-muted">{t.bill.lead}</span>
+      </p>
+      <div className="fd-drop-actions">
+        <label className="fd-btn">
+          {t.bill.choose}
+          <input
+            className="fd-sr"
+            type="file"
+            accept=".csv,.parquet,text/csv"
+            aria-label={t.bill.choose}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) onFile(f);
+              e.target.value = '';
+            }}
+          />
+        </label>
+        <button type="button" className="fd-btn" onClick={onSample}>{t.bill.sample}</button>
+      </div>
+      <p className="fd-small" role="status">{note ?? t.bill.private}</p>
+    </div>
+  );
+}
+
 /* ---------- Pick ---------- */
 
 function Pick({ t, start, headingRef }: { t: Strings; start: (c: Check) => void; headingRef: HeadingRef }) {
@@ -296,7 +406,7 @@ interface StepDef {
   valid: boolean;
 }
 
-function Stepper({ t, steps, step, setStep, done, back, headingRef }: { t: Strings; steps: StepDef[]; step: number; setStep: (n: number) => void; done: () => void; back: () => void; headingRef: HeadingRef }) {
+function Stepper({ t, steps, step, setStep, done, back, headingRef, banner }: { t: Strings; steps: StepDef[]; banner?: ReactNode; step: number; setStep: (n: number) => void; done: () => void; back: () => void; headingRef: HeadingRef }) {
   const s = steps[step]!;
   const last = step === steps.length - 1;
   const [tried, setTried] = useState(false);
@@ -310,6 +420,7 @@ function Stepper({ t, steps, step, setStep, done, back, headingRef }: { t: Strin
     <section className="fd-section fd-q">
       <p className="fd-kicker">{t.q.step(step + 1, steps.length)}</p>
       <progress max={steps.length} value={step + 1} aria-hidden="true" />
+      {banner}
       <form
         noValidate
         onSubmit={(e) => {
@@ -341,11 +452,22 @@ function NumberField({ id, value, onChange, min, max, suffix }: { id: string; va
   );
 }
 
-function CloudQuestions({ t, cur, form, setForm, ...rest }: { t: Strings; cur: Currency; form: CloudForm; setForm: (f: CloudForm) => void; step: number; setStep: (n: number) => void; done: () => void; back: () => void; headingRef: HeadingRef }) {
-  const set = (k: keyof CloudForm) => (v: string) => setForm({ ...form, [k]: v });
+function CloudQuestions({ t, cur, form, setForm, drop, note, ...rest }: { t: Strings; cur: Currency; form: CloudForm; setForm: (f: CloudForm) => void; drop: ReactNode; note: string | null; step: number; setStep: (n: number) => void; done: () => void; back: () => void; headingRef: HeadingRef }) {
+  const set = (k: 'bill' | 'cover' | 'traced' | 'customers') => (v: string) => setForm({ ...form, [k]: v });
+  const fromBill = !!form.fromBill;
   const pctOk = (s: string) => num(s) >= 0 && num(s) <= 100;
   const steps: StepDef[] = [
-    { key: 'bill', text: t.q.bill, field: <NumberField id="bill" value={form.bill} onChange={set('bill')} min={0} suffix={cur} />, valid: num(form.bill) > 0 },
+    {
+      key: 'bill',
+      text: t.q.bill,
+      field: (
+        <>
+          <NumberField id="bill" value={form.bill} onChange={set('bill')} min={0} suffix={cur} />
+          {!fromBill && drop}
+        </>
+      ),
+      valid: num(form.bill) > 0,
+    },
     { key: 'cover', text: t.q.cover, field: <NumberField id="cover" value={form.cover} onChange={set('cover')} min={0} max={100} suffix="%" />, valid: pctOk(form.cover) },
     {
       key: 'traced',
@@ -363,7 +485,7 @@ function CloudQuestions({ t, cur, form, setForm, ...rest }: { t: Strings; cur: C
       valid: pctOk(form.traced) && (form.customers.trim() === '' || num(form.customers) > 0),
     },
   ];
-  return <Stepper t={t} steps={steps} {...rest} />;
+  return <Stepper t={t} steps={steps} banner={fromBill && note ? <p className="fd-banner fd-good" role="status">{note}</p> : null} {...rest} />;
 }
 
 function AiQuestions({ t, cur, form, setForm, ...rest }: { t: Strings; cur: Currency; form: AiForm; setForm: (f: AiForm) => void; step: number; setStep: (n: number) => void; done: () => void; back: () => void; headingRef: HeadingRef }) {
@@ -465,8 +587,12 @@ function CloudVerdict({ t, lang, cur, view, inputs, result }: VerdictProps & { i
   const steady = result.assumptions.find((a) => a.id === 'steady')!.value!;
   const target = result.assumptions.find((a) => a.id === 'target')!.value!;
   const d = result.assumptions.find((a) => a.id === 'discount')!.value!;
+  const mf = inputs.measured;
+  const billEv: Evidence = mf ? 'bill' : 'input';
+  const coverEv: Evidence = mf?.coverMeasured ? 'bill' : 'input';
   return (
     <>
+      {mf && <p className="fd-banner fd-good">{t.bill.banner(mf.months)}</p>}
       <Badge kind={kind} label={t.verdict.cloud[result.verdict]} />
       <p className="fd-lead">
         {result.saving.value > 0
@@ -477,6 +603,7 @@ function CloudVerdict({ t, lang, cur, view, inputs, result }: VerdictProps & { i
         <Kpi label={t.verdict.kpi.saving} value={m(result.saving.value)} />
         <Kpi label={t.verdict.kpi.share} value={fmtPct(result.savingShare, lang, 1)} />
         <Kpi label={t.verdict.kpi.owners} value={fmtPct(result.untraced, lang)} />
+        {mf && <Kpi label={t.bill.unused} value={m(mf.unusedPerMonth)} />}
         {result.perCustomer && <Kpi label={t.verdict.kpi.perCustomer} value={t.verdict.perCustomer(m(result.perCustomer.now), m(result.perCustomer.after))} />}
       </div>
       <details className="fd-card fd-how" open={view === 'expert'}>
@@ -490,8 +617,11 @@ function CloudVerdict({ t, lang, cur, view, inputs, result }: VerdictProps & { i
         <p className="fd-small"><strong>{t.verdict.changesIf}</strong> {t.verdict.cloudChanges}</p>
       </details>
       <Assumptions t={t}>
-        <li><Chip t={t} e="input" /> {t.q.bill[0]} <strong>{m(inputs.bill)}</strong></li>
-        <li><Chip t={t} e="input" /> {t.q.cover[0]} <strong>{fmtPct(inputs.cover, lang)}</strong></li>
+        <li><Chip t={t} e={billEv} /> {mf ? t.bill.billLine(mf.months) : t.q.bill[0]} <strong>{m(inputs.bill)}</strong></li>
+        <li><Chip t={t} e={coverEv} /> {mf?.coverMeasured ? t.bill.coverLine : t.q.cover[0]} <strong>{fmtPct(inputs.cover, lang)}</strong></li>
+        {mf && mf.utilisation !== null && (
+          <li><Chip t={t} e="bill" /> {t.bill.utilLine} <strong>{fmtPct(mf.utilisation, lang, 1)}</strong></li>
+        )}
         <li><Chip t={t} e="input" /> {t.q.traced[0]} <strong>{fmtPct(inputs.traced, lang)}</strong></li>
         {result.assumptions.map((a) => (
           <li key={a.id}>
@@ -501,7 +631,7 @@ function CloudVerdict({ t, lang, cur, view, inputs, result }: VerdictProps & { i
         ))}
       </Assumptions>
       {view === 'expert' && <Columns t={t} cols={CLOUD_COLUMNS} />}
-      <NextSteps title={t.verdict.next} items={t.verdict.cloudNext} />
+      <NextSteps title={t.verdict.next} items={mf ? t.bill.next : t.verdict.cloudNext} />
     </>
   );
 }

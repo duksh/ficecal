@@ -1,6 +1,7 @@
 /** English and French copy for #/start. French mirrors English key for key (the type enforces it). */
 import type { CloudVerdict, Evidence, Assumption } from './cloudCheck';
 import type { TaskKind } from './aiCheck';
+import type { BillProblem } from './billCheck';
 
 const en = {
   langName: 'English',
@@ -97,13 +98,36 @@ const en = {
     fullCheck: 'Open the full toolkit',
     fx: (rate: string, date: string) => `Converted at about ${rate} per US dollar (approximate rate set ${date}; check before quoting).`,
   },
+  bill: {
+    title: 'Or load your cloud bill.',
+    lead: 'Drop a FOCUS file (CSV or Parquet) and the answer is measured, not assumed.',
+    choose: 'Choose a FOCUS file',
+    sample: 'Try a sample bill',
+    private: 'The file is read in your browser and never uploaded.',
+    reading: 'Reading your bill…',
+    loaded: (months: number, rows: number, cur: string, cover: boolean) =>
+      `Read ${rows} rows over ${months} ${months === 1 ? 'month' : 'months'} in ${cur}. Your bill${cover ? ' and commitment cover are' : ' is'} filled in from it.`,
+    failed: (why: string) => `The file could not be read (${why}).`,
+    problem: (p: BillProblem): string =>
+      p.kind === 'dataset'
+        ? `This is a FOCUS ${p.dataset} file. Please load a cost and usage file.`
+        : p.kind === 'currency'
+          ? `This bill is in ${p.currency}, which this page does not show yet. Use the full toolkit for it.`
+          : 'This file has no billed cost to read.',
+    banner: (months: number) => `Measured from your bill (${months} ${months === 1 ? 'month' : 'months'}).`,
+    billLine: (months: number) => `Monthly bill (BilledCost ÷ ${months} ${months === 1 ? 'month' : 'months'})`,
+    coverLine: 'Commitment cover of steady usage (committed share of usage ÷ steady share)',
+    utilLine: 'Share of your commitments actually used',
+    unused: 'Unused commitment a month',
+    next: ['Use or resize the commitments you are not using before buying more.', 'Name an owner for every part of the bill that has none.', 'Price a 1-year commitment for the steady part only.'],
+  },
   evidence: { input: 'Your input', assumed: 'Assumed', cited: 'Cited', bill: 'From your bill', notMeasured: 'Not measured' } as Record<Evidence, string>,
   assumption: {
     steady: 'Steady share of the bill (usage you will have every month)',
     target: 'Target commitment cover of steady usage',
     discount: 'Commitment discount, 1-year term (Google Cloud flexible committed use discount)',
     discountHigh: 'Commitment discount, 3-year term',
-    waste: 'Idle and unused resources',
+    waste: 'Idle resources (machines and storage nobody uses)',
   } as Record<Assumption['id'], string>,
   aiAssume: {
     preset: 'Typical AI work for this kind of task (calls and tokens)',
@@ -229,13 +253,36 @@ const fr: Strings = {
     fullCheck: 'Ouvrir la boîte à outils complète',
     fx: (rate, date) => `Converti à environ ${rate} par dollar américain (taux approximatif fixé le ${date} ; à vérifier avant de citer).`,
   },
+  bill: {
+    title: 'Ou chargez votre facture cloud.',
+    lead: 'Déposez un fichier FOCUS (CSV ou Parquet) : la réponse est mesurée, pas supposée.',
+    choose: 'Choisir un fichier FOCUS',
+    sample: 'Essayer une facture exemple',
+    private: 'Le fichier est lu dans votre navigateur et n’est jamais envoyé.',
+    reading: 'Lecture de votre facture…',
+    loaded: (months, rows, cur, cover) =>
+      `${rows} lignes lues sur ${months} mois en ${cur}. Votre facture${cover ? ' et votre couverture par engagements sont remplies' : ' est remplie'} à partir du fichier.`,
+    failed: (why) => `Le fichier n’a pas pu être lu (${why}).`,
+    problem: (p) =>
+      p.kind === 'dataset'
+        ? `Ceci est un fichier FOCUS ${p.dataset}. Chargez un fichier de coûts et d’usage.`
+        : p.kind === 'currency'
+          ? `Cette facture est en ${p.currency}, que cette page n’affiche pas encore. Utilisez la boîte à outils complète.`
+          : 'Ce fichier ne contient aucun coût facturé.',
+    banner: (months) => `Mesuré à partir de votre facture (${months} mois).`,
+    billLine: (months) => `Facture mensuelle (BilledCost ÷ ${months} mois)`,
+    coverLine: 'Couverture de l’usage stable par des engagements (part engagée de l’usage ÷ part stable)',
+    utilLine: 'Part de vos engagements réellement utilisée',
+    unused: 'Engagement inutilisé par mois',
+    next: ['Utilisez ou redimensionnez les engagements inutilisés avant d’en acheter d’autres.', 'Nommez un responsable pour chaque partie de la facture qui n’en a pas.', 'Chiffrez un engagement d’un an pour la seule partie stable.'],
+  },
   evidence: { input: 'Votre saisie', assumed: 'Supposé', cited: 'Cité', bill: 'Tiré de votre facture', notMeasured: 'Non mesuré' },
   assumption: {
     steady: 'Part stable de la facture (usage présent chaque mois)',
     target: 'Couverture cible de l’usage stable par des engagements',
     discount: 'Remise sur engagement, un an (remise flexible sur engagement Google Cloud)',
     discountHigh: 'Remise sur engagement, trois ans',
-    waste: 'Ressources inactives et inutilisées',
+    waste: 'Ressources inactives (machines et stockage que personne n’utilise)',
   },
   aiAssume: {
     preset: 'Travail IA typique pour ce type de tâche (appels et tokens)',
