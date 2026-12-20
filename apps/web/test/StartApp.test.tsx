@@ -4,6 +4,8 @@ import { render, screen, cleanup, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StartApp } from '../src/start/StartApp';
 import { App } from '../src/App';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 afterEach(() => {
   cleanup();
@@ -82,6 +84,46 @@ describe('<StartApp /> executive front door', () => {
     await userEvent.selectOptions(screen.getByLabelText('Currency'), 'USD');
     expect(screen.getByText('Clear room to save')).toBeTruthy();
     expect((screen.getByLabelText(/Share link/) as HTMLInputElement).value).toContain('bill=43478&');
+  });
+});
+
+describe('<StartApp /> measured mode', () => {
+  const SAMPLE = readFileSync(resolve(__dirname, '../public/samples/focus-1.5-sample.csv'), 'utf8');
+
+  it('loading a FOCUS bill fills the bill and cover, asks only about owners, and labels figures "From your bill"', async () => {
+    render(<StartApp />);
+    await userEvent.upload(screen.getByLabelText('Choose a FOCUS file'), new File([SAMPLE], 'bill.csv', { type: 'text/csv' }));
+    expect(await screen.findByText('Question 3 of 3')).toBeTruthy();
+    expect(screen.getByText(/Read \d+ rows over 2 months in USD/)).toBeTruthy();
+    expect((screen.getByLabelText('Currency') as HTMLSelectElement).value).toBe('USD');
+    await userEvent.click(screen.getByRole('button', { name: 'See my verdict' }));
+    expect(screen.getByText('Measured from your bill (2 months).')).toBeTruthy();
+    expect(screen.getAllByText('From your bill').length).toBeGreaterThanOrEqual(3);
+    expect(screen.getByText('Unused commitment a month')).toBeTruthy();
+    expect(screen.getByText('$39.80')).toBeTruthy();
+    expect((screen.getByLabelText(/Share link/) as HTMLInputElement).value).toContain('&source=bill&months=2&unused=39.8&util=90.1');
+  });
+
+  it('editing the bill afterwards drops the "From your bill" label for it', async () => {
+    render(<StartApp />);
+    await userEvent.upload(screen.getByLabelText('Choose a FOCUS file'), new File([SAMPLE], 'bill.csv', { type: 'text/csv' }));
+    await screen.findByText('Question 3 of 3');
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+    const bill = screen.getByLabelText(/monthly cloud bill/);
+    await userEvent.clear(bill);
+    await userEvent.type(bill, '5000');
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.click(screen.getByRole('button', { name: 'See my verdict' }));
+    expect(screen.queryByText(/Measured from your bill/)).toBeNull();
+  });
+
+  it('explains a file that is not a cost and usage bill', async () => {
+    const SKU = readFileSync(resolve(__dirname, '../public/samples/focus-1.5-sku-price-sample.csv'), 'utf8');
+    render(<StartApp />);
+    await userEvent.upload(screen.getByLabelText('Choose a FOCUS file'), new File([SKU], 'prices.csv', { type: 'text/csv' }));
+    expect(await screen.findByText(/This is a FOCUS sku-price file/)).toBeTruthy();
   });
 });
 

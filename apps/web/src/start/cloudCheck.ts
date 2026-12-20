@@ -56,6 +56,19 @@ export interface CloudInputs {
   traced: number;
   /** Optional: number of customers, for cost per customer. */
   customers?: number;
+  /** Present when the bill and cover were read from a FOCUS file. */
+  measured?: MeasuredFacts;
+}
+
+/** What a loaded FOCUS bill adds (see billCheck.ts). */
+export interface MeasuredFacts {
+  months: number;
+  /** Unused commitment paid for, per month. */
+  unusedPerMonth: number;
+  /** Share of commitments used, or null with no commitments. */
+  utilisation: number | null;
+  /** Cover was measured too (false when the file has no PricingCategory). */
+  coverMeasured: boolean;
 }
 
 export type CloudVerdict = 'clear' | 'some' | 'wellRun';
@@ -84,6 +97,7 @@ function validate(i: CloudInputs) {
   if (!(i.cover >= 0 && i.cover <= 1)) bad.push('cover');
   if (!(i.traced >= 0 && i.traced <= 1)) bad.push('traced');
   if (i.customers !== undefined && !(i.customers > 0)) bad.push('customers');
+  if (i.measured && !(i.measured.months >= 1 && i.measured.unusedPerMonth >= 0)) bad.push('measured');
   if (bad.length) throw new CloudInputError(bad);
 }
 
