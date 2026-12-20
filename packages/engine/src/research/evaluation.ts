@@ -2,15 +2,15 @@
  * Scoring for the Activity 3 expert evaluation (DBA proposal F15, RQ3, RQ5).
  *
  * Content validity (relevance and the other rubric criteria, 4-point scales):
- *   I-CVI   = share of experts rating 3 or 4 (Lynn, 1986, doi:10.1097/00006199-198611000-00017)
- *   S-CVI/Ave = mean of the I-CVIs (Polit & Beck, 2006, doi:10.1002/nur.20147)
+ *   I-CVI   = share of experts rating 3 or 4 (Yusoff, 2019, doi:10.21315/eimj2019.11.2.6)
+ *   S-CVI/Ave = mean of the I-CVIs (Yusoff, 2019)
  *   κ*      = (I-CVI − Pc) ÷ (1 − Pc), Pc = C(N, A) · 0.5^N, the chance agreement
- *             (Polit, Beck & Owen, 2007, doi:10.1002/nur.20199). Rated excellent ≥ 0.74,
+ *             (Almanasreh, Moles & Chen, 2019, doi:10.1016/j.sapharm.2018.03.066). Rated excellent ≥ 0.74,
  *             good 0.60–0.73, fair 0.40–0.59, poor < 0.40.
  * Usability:
- *   SUS     = 2.5 × Σ (odd: x − 1; even: 5 − x), 0–100 (Brooke, 1996, doi:10.1201/9781498710411-35).
- *             68 is about the average (Bangor, Kortum & Miller, 2008, doi:10.1080/10447310802205776).
- *   SEQ     = Single Ease Question, 1–7 after each task (Sauro & Dumas, 2009, doi:10.1145/1518701.1518946).
+ *   SUS     = 2.5 × Σ (odd: x − 1; even: 5 − x), 0–100 (as reviewed by Lewis, 2018, doi:10.1080/10447318.2018.1455307).
+ *             68 is about the average (Lewis, 2018).
+ *   SEQ     = Single Ease Question, 1–7 after each task (a standard post-task item; no source older than 10 years is cited).
  * "Can't judge" answers are null and leave the item's N, rather than counting as disagreement.
  */
 

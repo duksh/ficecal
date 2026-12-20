@@ -3,14 +3,14 @@
  * Experts assess the AAPGF conceptual framework and its FiceCal instantiation:
  * relevance, rigour, completeness, FAIR alignment and security controls per
  * layer (4-point scales, for the content validity index), the proposal's
- * Table 4 COSO cross-walk (confirm or contest), three scripted tasks, the
+ * Table 4 COSO cross-walk (confirm or contest), four scripted tasks, the
  * five-layer structure, and the System Usability Scale.
  * Answers stay in the browser and are exported by the panellist as a file.
  */
 import { canonicalJson, itemValidity, proportion, scaleValidityAverage, sha256Hex, summarise, susScore, type ItemValidity, type Summary } from '@ficecal/engine';
 
 export const INSTRUMENT_ID = 'ficecal-expert-review';
-export const INSTRUMENT_VERSION = '1.0.0';
+export const INSTRUMENT_VERSION = '1.2.0';
 
 export type LayerId = 'L1' | 'L2' | 'L3' | 'L4' | 'L5';
 export type CriterionId = 'relevance' | 'rigour' | 'completeness' | 'fair' | 'security' | 'operationalised';
@@ -21,11 +21,11 @@ export const LAYERS: { id: LayerId; name: string; summary: string; inFiceCal: st
   { id: 'L2', name: 'Cloud-Enabled Delivery Patterns', summary: 'How AI workloads are delivered: AI APIs, serverless, Kubernetes, multi-cloud, region choice.',
     inFiceCal: 'Model and price catalogue, region choice for carbon, FOCUS service and region breakdowns.', coso: 'Operational and strategic risk' },
   { id: 'L3', name: 'AI-Enhanced FinOps Loop', summary: 'Cost per token, task and outcome; FOCUS data; commitments; unit economics governed through FinOps Scopes.',
-    inFiceCal: 'AI Use-Case Check, FOCUS Explorer (Cost and Usage, Contract Commitment, SKU Price), Model Lab.', coso: 'Financial risk' },
+    inFiceCal: 'AI Use-Case Check (cost per token, task and outcome; cache cost efficiency; Big-T growth class and cost forecast), FOCUS Explorer (all five FOCUS 1.5 datasets, invoice reconciliation and the official FOCUS rules), Model Lab.', coso: 'Financial risk' },
   { id: 'L4', name: 'Sustainability and Compliance Overlay', summary: 'Carbon per task, carbon-aware region choice, embodied carbon, regulatory foresight.',
     inFiceCal: 'Carbon per task panel with dated grid intensity and a region comparison.', coso: 'Compliance and reputational risk' },
   { id: 'L5', name: 'Executive Accountability Mechanism', summary: 'Board-level reporting of AI value and risk, reported vs booked value, audit trail.',
-    inFiceCal: 'Investment Case (naive vs workforce-adjusted ROI), scenario files with SHA-256 fingerprints.', coso: 'Strategic risk' },
+    inFiceCal: 'Board pack (layer statuses, reported vs bookable value, value claims, tamper-evident audit log), Value claims (Observe, Net, Convert, Book; Booked or Reported), Investment Case (naive vs workforce-adjusted ROI), scenario files with SHA-256 fingerprints.', coso: 'Strategic risk' },
 ];
 
 export const CRITERIA: { id: CriterionId; label: string; question: string; anchors: [string, string, string, string] }[] = [
@@ -46,7 +46,7 @@ export const CROSS_CUTTING: { id: CrossCuttingId; name: string; summary: string 
 ];
 export type Placement = 'cross-cutting' | 'own-layer' | 'not-needed';
 
-export type TaskId = 't1' | 't2' | 't3';
+export type TaskId = 't1' | 't2' | 't3' | 't4';
 export const TASKS: { id: TaskId; title: string; route: string; steps: string[]; check: { question: string; options: string[]; correct: number } }[] = [
   {
     id: 't1', title: 'Is an AI support assistant worth it for an SME?', route: '#/use-case',
@@ -54,6 +54,7 @@ export const TASKS: { id: TaskId; title: string; route: string; steps: string[];
       'Open the AI Use-Case Check. It starts with an example: a customer-support assistant.',
       'Read the answer: cost per successful task, payback and the verdict.',
       'Open "Expert mode" and look at the token and price assumptions. Change one and watch the result.',
+      'Look at the growth panel (Big-T): which growth class is the example, and how does the monthly cost change?',
       'Look at the carbon panel and the list of suggested improvements.',
     ],
     check: { question: 'Which improvement does FiceCal rank first for the example?', options: ['Improve the AI success rate', 'Cut hidden reasoning tokens', 'Raise the prompt-cache hit rate', 'Switch to a cheaper model'], correct: 0 },
@@ -61,10 +62,11 @@ export const TASKS: { id: TaskId; title: string; route: string; steps: string[];
   {
     id: 't2', title: 'Check a cloud and AI bill in FOCUS format', route: '#/focus',
     steps: [
-      'Open the FOCUS Explorer and press "Try the sample files". This loads a synthetic bill, its contracts and its price list.',
+      'Open the FOCUS Explorer and press "Try the sample files". This loads a synthetic bill with its contracts, price list, invoices and billing periods.',
       'Find the effective savings rate and the cost per million AI tokens.',
       'Scroll to the contract commitments and see which one is behind pace.',
       'Scroll to the price list and see whether every price was charged correctly.',
+      'Scroll to the invoices and see whether each one agrees with the usage data.',
     ],
     check: { question: 'Which contract commitment is behind pace?', options: ['1-year spend agreement', 'Prepaid Solora token pack, Q4', 'Business support plan from January', 'None of them'], correct: 1 },
   },
@@ -78,12 +80,26 @@ export const TASKS: { id: TaskId; title: string; route: string; steps: string[];
     ],
     check: { question: 'Which option has the higher workforce-adjusted ROI when benefits are fully realised?', options: ['The naive FinOps view', 'A: Automate and exit', 'B: Augment and redeploy', 'They are equal'], correct: 2 },
   },
+  {
+    id: 't4', title: 'Decide which AI value Finance can book', route: '#/investment',
+    steps: [
+      'Open the Investment Case and scroll to "4. Value claims: what can Finance book?".',
+      'Compare the reported value with the bookable value, and read why each claim is Booked or Reported.',
+      'Open the "Faster code review" claim. Change what it would take to book it, and watch its status.',
+      'Open the Board pack and find the same claims under "Value: reported vs bookable".',
+    ],
+    check: { question: 'Why is the "Faster code review" claim only Reported in the example?', options: ['No ledger line is named and Finance has not attested it', 'Its net value is negative', 'Three or more of its conversion steps are estimates', 'It has no Quality Floor'], correct: 0 },
+  },
 ];
+
+/** A task's answers, or blank answers when the response predates the task (e.g. t4 in a v1.1 file). */
+export const BLANK_TASK_ANSWER = { outcome: null, check: null, ease: null, comment: '' } as const;
+export const taskAnswer = (r: ReviewResponse, id: TaskId): ReviewResponse['tasks'][TaskId] => r.tasks[id] ?? { ...BLANK_TASK_ANSWER };
 
 export const TASK_OUTCOMES = ['completed', 'partly', 'not-completed'] as const;
 export type TaskOutcome = (typeof TASK_OUTCOMES)[number];
 
-/** System Usability Scale (Brooke, 1996), with "FiceCal" as the system. */
+/** System Usability Scale (see Lewis, 2018), with "FiceCal" as the system. */
 export const SUS_ITEMS = [
   'I think that I would like to use FiceCal frequently.',
   'I found FiceCal unnecessarily complex.',
@@ -136,6 +152,7 @@ export function emptyResponse(now = new Date().toISOString(), appVersion = '0.0.
       t1: { outcome: null, check: null, ease: null, comment: '' },
       t2: { outcome: null, check: null, ease: null, comment: '' },
       t3: { outcome: null, check: null, ease: null, comment: '' },
+      t4: { outcome: null, check: null, ease: null, comment: '' },
     },
     layers: Object.fromEntries(LAYERS.map((l) => [l.id, { ratings: ratings(), cosoConfirm: null, cosoAlternative: [], comment: "" } as LayerAnswers])) as unknown as Record<LayerId, LayerAnswers>,
     crossCutting: { security: { relevance: null, placement: null, comment: '' }, wtcv: { relevance: null, placement: null, comment: '' } },
@@ -247,7 +264,7 @@ export function responsesToCsv(rs: ReviewResponse[]): string {
     const p = r.participant;
     const add = (section: string, item: string, value: unknown) => rows.push([p.code, p.discipline, p.experience, section, item, value === undefined ? null : (value as string | number | null)]);
     for (const t of TASKS) {
-      const a = r.tasks[t.id];
+      const a = taskAnswer(r, t.id);
       add('task', `${t.id}.outcome`, a.outcome);
       add('task', `${t.id}.check_correct`, a.check === null ? null : a.check === t.check.correct ? 1 : 0);
       add('task', `${t.id}.ease`, a.ease);
@@ -274,4 +291,83 @@ export function responsesToCsv(rs: ReviewResponse[]): string {
     add('open', 'other', r.open.other);
   }
   return rows.map((row) => row.map(csvCell).join(',')).join('\n') + '\n';
+}
+
+/* ------------------------------------------------------- thesis tables -- */
+
+/** I-CVI below this is flagged for revision (Yusoff, 2019; Almanasreh, Moles & Chen, 2019). */
+export const ICVI_KEEP = 0.78;
+/** S-CVI/Ave at or above this is excellent (Yusoff, 2019). */
+export const SCVI_EXCELLENT = 0.9;
+
+const f2 = (x: number | null) => (x === null ? 'n/a' : x.toFixed(2));
+/** Free text in a Markdown table or list: backslashes first, then pipes, so "\|" cannot end a cell. */
+const md = (s: string) => s.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ').trim();
+const share = (p: { n: number; yes: number; share: number | null }) => (p.share === null ? 'n/a' : `${Math.round(p.share * 100)}% (${p.yes}/${p.n})`);
+
+/**
+ * The panel results as Markdown tables for the thesis chapter, with the
+ * decision rule applied to every item and the free-text answers grouped by
+ * question (labelled only with participant codes) for thematic analysis.
+ */
+export function panelToMarkdown(rs: ReviewResponse[], a: PanelAnalysis = analysePanel(rs), generatedAt = new Date().toISOString()): string {
+  const out: string[] = [];
+  const line = (...xs: string[]) => out.push(...xs);
+  line(
+    '# FiceCal expert panel results (Activity 3)', '',
+    `Instrument ${INSTRUMENT_ID} v${INSTRUMENT_VERSION}. ${a.n} expert${a.n === 1 ? '' : 's'}: ${Object.entries(a.disciplines).map(([k, v]) => `${k} ${v}`).join(', ') || 'disciplines not given'}. Generated ${generatedAt.slice(0, 10)}.`, '',
+    `Decision rule: an item is kept when I-CVI ≥ ${ICVI_KEEP} (Yusoff, 2019) and flagged for revision otherwise. κ* is the modified kappa (Almanasreh, Moles & Chen, 2019); S-CVI/Ave ≥ ${SCVI_EXCELLENT} is excellent (Yusoff, 2019). Ratings of "can't judge" are left out of n.`, '',
+    '## Table A. Content validity by layer and criterion', '',
+    '| Layer | Criterion | n | Agree (3 or 4) | I-CVI | κ* | κ* rating | Decision |',
+    '| :--- | :--- | ---: | ---: | ---: | ---: | :--- | :--- |',
+  );
+  const flagged: string[] = [];
+  for (const l of LAYERS)
+    for (const c of CRITERIA) {
+      const v = a.validity[l.id][c.id];
+      const decision = v.index === null ? 'no ratings' : v.index >= ICVI_KEEP ? 'Keep' : 'Revise';
+      if (decision === 'Revise') flagged.push(`${l.id} ${c.label}`);
+      line(`| ${l.id} ${l.name} | ${c.label} | ${v.n} | ${v.agree} | ${f2(v.index)} | ${f2(v.kappa)} | ${v.rating ?? 'n/a'} | ${decision} |`);
+    }
+  line('', '## Table B. Scale-level content validity (S-CVI/Ave over the five layers)', '', '| Criterion | S-CVI/Ave | Excellent (≥ 0.90) |', '| :--- | ---: | :--- |');
+  for (const c of CRITERIA) {
+    const s = a.scale[c.id];
+    line(`| ${c.label} | ${f2(s)} | ${s === null ? 'n/a' : s >= SCVI_EXCELLENT ? 'Yes' : 'No'} |`);
+  }
+  line('', `Items flagged for revision: ${flagged.length ? flagged.join('; ') : 'none'}.`, '');
+  line('## Table C. COSO cross-walk (proposal Table 4)', '', '| Layer | Proposed category | Confirmed | Alternatives chosen by those who disagree |', '| :--- | :--- | ---: | :--- |');
+  for (const l of LAYERS) {
+    const c = a.coso[l.id];
+    line(`| ${l.id} ${l.name} | ${l.coso} | ${share(c.confirm)} | ${Object.entries(c.alternatives).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ${v}`).join(', ') || '—'} |`);
+  }
+  line('', '## Table D. Cross-cutting properties and the five-layer structure (RQ5)', '', '| Property | Relevance I-CVI | Across all layers | Own layer | Not needed |', '| :--- | ---: | ---: | ---: | ---: |');
+  for (const x of CROSS_CUTTING) {
+    const c = a.crossCutting[x.id];
+    line(`| ${x.name} | ${f2(c.relevance.index)} | ${c.placement['cross-cutting'] ?? 0} | ${c.placement['own-layer'] ?? 0} | ${c.placement['not-needed'] ?? 0} |`);
+  }
+  const fl = a.fiveLayers;
+  line('', `"Five layers is the right structure" (1 = strongly disagree, 5 = strongly agree): mean ${f2(fl.mean)}, SD ${f2(fl.sd)}, range ${fl.min ?? 'n/a'}–${fl.max ?? 'n/a'}, n = ${fl.n}.`, '');
+  line('## Table E. Scripted tasks and usability', '', '| Task | Finished | Check answered correctly | Ease, mean (1 to 7) |', '| :--- | ---: | ---: | ---: |');
+  TASKS.forEach((t, k) => {
+    const x = a.tasks[t.id];
+    line(`| ${k + 1}. ${t.title} | ${share(x.completed)} | ${share(x.correct)} | ${f2(x.ease.mean)} |`);
+  });
+  const s = a.sus;
+  line('', `System Usability Scale: mean ${s.mean === null ? 'n/a' : s.mean.toFixed(1)}, SD ${s.sd === null ? 'n/a' : s.sd.toFixed(1)}, range ${s.min ?? 'n/a'}–${s.max ?? 'n/a'}, n = ${s.n} complete questionnaires (about 68 is average; Lewis, 2018).`, '');
+
+  line('## Appendix. Free-text answers, for thematic analysis', '');
+  const block = (title: string, items: [string, string][]) => {
+    const given = items.filter(([, t]) => t.trim());
+    if (!given.length) return;
+    line(`### ${title}`, '', ...given.map(([code, t]) => `- **${md(code)}:** ${md(t)}`), '');
+  };
+  const code = (r: ReviewResponse) => r.participant.code || '?';
+  TASKS.forEach((t, k) => block(`Task ${k + 1}: ${t.title}`, rs.map((r) => [code(r), r.tasks[t.id]?.comment ?? ''])));
+  for (const l of LAYERS) block(`${l.id} ${l.name}`, rs.map((r) => [code(r), r.layers[l.id]?.comment ?? '']));
+  for (const x of CROSS_CUTTING) block(x.name, rs.map((r) => [code(r), r.crossCutting[x.id]?.comment ?? '']));
+  block('Five-layer structure', rs.map((r) => [code(r), r.fiveLayers.comment]));
+  block('What is missing', rs.map((r) => [code(r), r.open.missing]));
+  block('Barriers to adoption', rs.map((r) => [code(r), r.open.barriers]));
+  block('Anything else', rs.map((r) => [code(r), r.open.other]));
+  return out.join('\n').replace(/\n{3,}/g, '\n\n') + '\n';
 }

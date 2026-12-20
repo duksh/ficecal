@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { ENGINE_VERSION, susScore } from '@ficecal/engine';
 import {
   CRITERIA, CROSS_CUTTING, COSO_CATEGORIES, DISCIPLINES, EXPERIENCE, LAYERS, SUS_ITEMS, TASKS, TASK_OUTCOMES,
-  analysePanel, emptyResponse, parseResponse, progress, responsesToCsv, sealResponse, validCode, verifyResponse,
+  ICVI_KEEP, analysePanel, emptyResponse, panelToMarkdown, parseResponse, progress, responsesToCsv, sealResponse, validCode, verifyResponse,
   type PanelAnalysis, type Placement, type ReviewResponse, type TaskOutcome,
 } from '../lib/review';
 import { pct } from '../lib/format';
@@ -13,7 +13,11 @@ const DRAFT_KEY = 'ficecal.expert-review.draft.v1';
 function loadDraft(): ReviewResponse {
   try {
     const raw = window.localStorage.getItem(DRAFT_KEY);
-    if (raw) return parseResponse(raw);
+    if (raw) {
+      const r = parseResponse(raw);
+      // A draft saved before a task was added gets blank answers for it.
+      return { ...r, tasks: { ...emptyResponse().tasks, ...r.tasks } };
+    }
   } catch {
     /* no storage, or an old draft: start fresh */
   }
@@ -113,7 +117,7 @@ function TakePart() {
       </section>
 
       <section className="panel" aria-labelledby="er-tasks">
-        <h2 id="er-tasks">2. Three tasks in FiceCal</h2>
+        <h2 id="er-tasks">2. Four tasks in FiceCal</h2>
         <p className="hint">Each link opens FiceCal in a new tab, so this form stays open. Work through the steps, then come back and answer.</p>
         {TASKS.map((t, k) => {
           const a = r.tasks[t.id];
@@ -205,7 +209,7 @@ function TakePart() {
 
       <section className="panel" aria-labelledby="er-sus">
         <h2 id="er-sus">5. Using FiceCal</h2>
-        <p className="hint">The System Usability Scale (Brooke, 1996). Answer quickly; your first reaction is what counts.</p>
+        <p className="hint">The System Usability Scale (see Lewis, 2018). Answer quickly; your first reaction is what counts.</p>
         {SUS_ITEMS.map((item, i) => (
           <Scale key={item} legend={`${i + 1}. ${item}`} name={`sus-${i}`} value={r.sus[i] ?? null} points={5} low="Strongly disagree" high="Strongly agree"
             onChange={(v) => up((d) => void (d.sus[i] = v))} />
@@ -361,12 +365,18 @@ function Analyse() {
           </p>
         )}
       </section>
-      {a && <PanelResults a={a} onCsv={() => download(`ficecal-review-panel-${files.length}.csv`, responsesToCsv(files.map((f) => f.r)), 'text/csv')} />}
+      {a && (
+        <PanelResults
+          a={a}
+          onCsv={() => download(`ficecal-review-panel-${files.length}.csv`, responsesToCsv(files.map((f) => f.r)), 'text/csv')}
+          onTables={() => download(`ficecal-review-panel-${files.length}-tables.md`, panelToMarkdown(files.map((f) => f.r), a), 'text/markdown')}
+        />
+      )}
     </>
   );
 }
 
-function PanelResults({ a, onCsv }: { a: PanelAnalysis; onCsv: () => void }) {
+function PanelResults({ a, onCsv, onTables }: { a: PanelAnalysis; onCsv: () => void; onTables: () => void }) {
   return (
     <>
       <section className="panel answer" aria-labelledby="an-summary">
@@ -379,6 +389,10 @@ function PanelResults({ a, onCsv }: { a: PanelAnalysis; onCsv: () => void }) {
         </dl>
         <p className="hint">Disciplines: {Object.entries(a.disciplines).map(([k, v]) => `${k} ${v}`).join(', ') || 'not given'}.</p>
         <p><button type="button" onClick={onCsv}>Download all answers as CSV</button> <span className="hint">One row per expert and item, for R, SPSS or Excel.</span></p>
+        <p>
+          <button type="button" className="secondary" onClick={onTables}>Download results tables for the thesis</button>{' '}
+          <span className="hint">Markdown tables with the keep-or-revise decision for every item, and the free-text answers grouped by question.</span>
+        </p>
       </section>
 
       <section className="panel" aria-labelledby="an-cvi">
@@ -398,6 +412,7 @@ function PanelResults({ a, onCsv }: { a: PanelAnalysis; onCsv: () => void }) {
                     return (
                       <td key={c.id}>
                         {ix(v.index)} {v.rating && <span className={`chip tone-${RATING_TONE[v.rating]}`}>{v.rating}</span>}
+                        {v.index !== null && v.index < ICVI_KEEP && <> <span className="chip tone-warn">revise</span></>}
                         <span className="range"> n={v.n}</span>
                       </td>
                     );
@@ -415,8 +430,8 @@ function PanelResults({ a, onCsv }: { a: PanelAnalysis; onCsv: () => void }) {
           <summary>How to read this</summary>
           <ul>
             <li>I-CVI is the share of experts who rated 3 or 4. “Can't judge” answers are left out, so n can differ by item.</li>
-            <li>The rating uses the modified kappa κ*, which corrects for agreement by chance: excellent ≥ 0.74, good 0.60 to 0.73, fair 0.40 to 0.59, poor below 0.40 (Polit, Beck and Owen, 2007).</li>
-            <li>With six or more experts, an I-CVI of 0.78 or more is the usual bar (Lynn, 1986); an S-CVI/Ave of 0.90 or more is excellent (Polit and Beck, 2006).</li>
+            <li>The rating uses the modified kappa κ*, which corrects for agreement by chance: excellent ≥ 0.74, good 0.60 to 0.73, fair 0.40 to 0.59, poor below 0.40 (Almanasreh, Moles and Chen, 2019).</li>
+            <li>With six or more experts, an I-CVI of 0.78 or more is the usual bar and an S-CVI/Ave of 0.90 or more is excellent (Yusoff, 2019). Items below 0.78 are marked “revise”, even when κ* reads “good”: κ* says the agreement is not chance, I-CVI says whether enough experts agree.</li>
             <li>The method is strictly defined for relevance. For the other criteria the same index is a useful agreement measure, and should be reported as such.</li>
           </ul>
         </details>
@@ -489,8 +504,8 @@ function PanelResults({ a, onCsv }: { a: PanelAnalysis; onCsv: () => void }) {
           </tbody>
         </table>
         <p className="hint">
-          SUS: mean {a.sus.mean === null ? 'n/a' : a.sus.mean.toFixed(1)} (n = {a.sus.n}, complete questionnaires only). About 68 is average (Bangor, Kortum and Miller, 2008).
-          Task ease is the Single Ease Question (Sauro and Dumas, 2009).
+          SUS: mean {a.sus.mean === null ? 'n/a' : a.sus.mean.toFixed(1)} (n = {a.sus.n}, complete questionnaires only). About 68 is average (Lewis, 2018).
+          Task ease is a single 7-point question asked after each task.
         </p>
       </section>
     </>

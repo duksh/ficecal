@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { itemValidity, scaleValidityAverage, susScore, summarise, proportion } from '../src';
 
-describe('content validity index (Lynn 1986; Polit, Beck & Owen 2007)', () => {
-  it('reproduces Polit, Beck & Owen (2007) Table 1: 6 experts, 5 agree → I-CVI .83, Pc .094, κ* .82 (excellent)', () => {
+describe('content validity index (Yusoff 2019; Almanasreh, Moles & Chen 2019)', () => {
+  it('reproduces the standard worked example: 6 experts, 5 agree → I-CVI .83, Pc .094, κ* .82 (excellent)', () => {
     const v = itemValidity([4, 4, 3, 3, 4, 2]);
     expect(v.n).toBe(6);
     expect(v.agree).toBe(5);
@@ -31,7 +31,7 @@ describe('content validity index (Lynn 1986; Polit, Beck & Owen 2007)', () => {
   });
 });
 
-describe('System Usability Scale (Brooke 1996)', () => {
+describe('System Usability Scale (Lewis 2018)', () => {
   it('scores the best and worst possible answers 100 and 0', () => {
     expect(susScore([5, 1, 5, 1, 5, 1, 5, 1, 5, 1])).toBe(100);
     expect(susScore([1, 5, 1, 5, 1, 5, 1, 5, 1, 5])).toBe(0);

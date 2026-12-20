@@ -27,8 +27,8 @@ describe('expert review: form helpers', () => {
     const r = emptyResponse();
     const [done, total] = progress(r);
     expect(done).toBe(0);
-    // 3 tasks × 3 + 5 layers × (6 criteria + COSO) + 2 cross-cutting × 2 + 1 structure + 10 SUS
-    expect(total).toBe(9 + 35 + 4 + 1 + 10);
+    // 4 tasks × 3 + 5 layers × (6 criteria + COSO) + 2 cross-cutting × 2 + 1 structure + 10 SUS
+    expect(total).toBe(12 + 35 + 4 + 1 + 10);
     expect(progress(filled('P01', 4))[0]).toBe(total);
   });
 
@@ -72,7 +72,7 @@ describe('expert review: sealing', () => {
 
 describe('expert review: panel analysis', () => {
   it('computes I-CVI, modified kappa and S-CVI/Ave', () => {
-    // Six experts: five rate 4, one rates 2 → I-CVI 5/6, the Polit, Beck & Owen (2007) worked example.
+    // Six experts: five rate 4, one rates 2 → I-CVI 5/6, the standard worked example.
     const panel = [...['P1', 'P2', 'P3', 'P4', 'P5'].map((c) => filled(c, 4)), filled('P6', 2)];
     const a = analysePanel(panel);
     expect(a.n).toBe(6);
@@ -116,7 +116,7 @@ describe('expert review: CSV export', () => {
     expect(lines).toContain('P1,FinOps,6 to 10 years,sus,sus_score,50');
     expect(lines).toContain(`P1,FinOps,6 to 10 years,open,other,"'=HYPERLINK(""http://x"")"`);
     expect(lines).toContain('P1,FinOps,6 to 10 years,open,missing,"cost, ""and"" carbon"');
-    // 3 tasks × 4 + 5 layers × 9 + 2 × 3 + 2 + 11 SUS + 3 open
-    expect(lines.length - 1).toBe(12 + 45 + 6 + 2 + 11 + 3);
+    // 4 tasks × 4 + 5 layers × 9 + 2 × 3 + 2 + 11 SUS + 3 open
+    expect(lines.length - 1).toBe(16 + 45 + 6 + 2 + 11 + 3);
   });
 });
