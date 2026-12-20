@@ -10,8 +10,9 @@ import { EvidenceImport } from './screens/EvidenceImport';
 import { BoardPack } from './screens/BoardPack';
 import { ExpertReview } from './screens/ExpertReview';
 import { FICECAL_RELEASE } from './lib/release';
+import { StartApp } from './start/StartApp';
 
-export type Route = 'home' | 'use-case' | 'focus' | 'investment' | 'lab' | 'board' | 'evidence' | 'review' | 'learn';
+export type Route = 'home' | 'use-case' | 'focus' | 'investment' | 'lab' | 'board' | 'evidence' | 'review' | 'learn' | 'start';
 
 const NAV: { route: Route; label: string }[] = [
   { route: 'home', label: 'Home' },
@@ -26,7 +27,10 @@ const NAV: { route: Route; label: string }[] = [
 ];
 
 const readRoute = (): Route => {
-  const r = window.location.hash.replace('#/', '') as Route;
+  const raw = window.location.hash.replace('#/', '');
+  // #/start is the executive front door: hidden from NAV while the panel release is frozen.
+  if (raw === 'start' || raw.startsWith('start?')) return 'start';
+  const r = raw as Route;
   return NAV.some((n) => n.route === r) ? r : 'home';
 };
 
@@ -40,6 +44,8 @@ export function App() {
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
+
+  if (route === 'start') return <StartApp />;
 
   return (
     <>
