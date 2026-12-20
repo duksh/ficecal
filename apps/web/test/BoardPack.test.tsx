@@ -15,7 +15,7 @@ describe('<BoardPack />', () => {
     for (const l of ['Agentic AI governance', 'Cloud-enabled delivery', 'AI-enhanced FinOps loop', 'Sustainability and compliance', 'Executive accountability'])
       expect(screen.getByText(l)).toBeTruthy();
     expect(screen.getByText('Not measured')).toBeTruthy();
-    expect(screen.getAllByText('Verified')).toHaveLength(2);
+    expect(screen.getAllByText('Verified')).toHaveLength(3);
     expect(screen.getByText(/Pack fingerprint/)).toBeTruthy();
   });
 

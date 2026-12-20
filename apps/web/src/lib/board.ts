@@ -5,7 +5,8 @@
  * It only reads saved, sealed scenario files (or the worked examples) and re-runs the same engine as the
  * other screens. No new formulas: every number is traceable to a screen, and every status to a stated rule.
  */
-import { summariseClaims, type ClaimsSummary } from '@ficecal/engine';
+import { analyseVest, summariseClaims, VEST_VERSION, type ClaimsSummary, type VestReport, type VestTables } from '@ficecal/engine';
+import { SAMPLE_FILES, emptyTables, readVestCsv } from './vest';
 import { canonicalJson, sealScenario, sha256Hex, verifyScenario, ENGINE_VERSION, SCENARIO_SCHEMA_VERSION, type EvidenceLevel, type ScenarioEnvelope } from '@ficecal/engine';
 import { EXAMPLE_INPUTS, evaluateUseCase, type UseCaseInputs, type UseCaseResult } from './useCase';
 import { TABLE2_INPUTS, evaluateInvestment, type InvestmentInputs, type InvestmentResult, type OptionResult } from './investment';
@@ -13,7 +14,7 @@ import { evaluateCarbon, findRegion, REGION_DATA, type CarbonResult } from './ca
 
 /* --------------------------------------------------------------- scenarios -- */
 
-export type ScreenId = 'ai-use-case-check' | 'investment-case';
+export type ScreenId = 'ai-use-case-check' | 'investment-case' | 'vest-evidence';
 
 export interface LoadedScenario {
   name: string;
@@ -32,8 +33,8 @@ export async function readScenario(name: string, text: string): Promise<LoadedSc
     throw new Error('This file is not JSON.');
   }
   const screen = s?.inputs?.screen;
-  if (screen !== 'ai-use-case-check' && screen !== 'investment-case')
-    throw new Error('This is not a scenario saved from the AI Use-Case Check or the Investment Case.');
+  if (screen !== 'ai-use-case-check' && screen !== 'investment-case' && screen !== 'vest-evidence')
+    throw new Error('This is not a file saved from the AI Use-Case Check, the Investment Case or the Evidence screen.');
   if (typeof s.createdAt !== 'string' || typeof s.title !== 'string') throw new Error('This scenario file is incomplete.');
   return { name, screen, envelope: s, verified: await verifyScenario(s), example: false };
 }
@@ -49,10 +50,27 @@ export async function exampleScenarios(): Promise<LoadedScenario[]> {
     ...base, title: 'Investment Case: proposal Table 2 (example)', createdAt: '2026-12-19T09:05:00.000Z',
     currency: TABLE2_INPUTS.currency, inputs: { screen: 'investment-case', realisation: 1, ...TABLE2_INPUTS },
   });
+  const ev = await sealScenario<Record<string, unknown>>({
+    ...base, title: 'Evidence (VEST 0.3): support-assistant, January 2026 (example)', createdAt: '2026-12-19T09:10:00.000Z',
+    currency: 'USD', inputs: evidenceInputs(sampleTables()),
+  });
   return [
     { name: 'Example use case', screen: 'ai-use-case-check', envelope: uc, verified: true, example: true },
     { name: 'Example investment case', screen: 'investment-case', envelope: inv, verified: true, example: true },
+    { name: 'Example evidence', screen: 'vest-evidence', envelope: ev, verified: true, example: true },
   ];
+}
+
+/** The scenario inputs of a sealed evidence file: the five VEST tables as loaded. */
+export const evidenceInputs = (tables: VestTables): Record<string, unknown> => ({ screen: 'vest-evidence', vestVersion: VEST_VERSION, tables });
+
+function sampleTables(): VestTables {
+  const t = emptyTables();
+  for (const f of SAMPLE_FILES) {
+    const r = readVestCsv(f.text);
+    (t[r.table] as unknown[]).push(...r.rows);
+  }
+  return t;
 }
 
 /** The newest VERIFIED scenario of each kind: a file that fails its fingerprint never feeds the board figures. */
@@ -160,6 +178,8 @@ export interface BoardPack {
   layers: LayerStatus[];
   /** What a naive FinOps report would show vs what can be booked after workforce costs, rework and realisation. */
   value: { reported: number; booked: number; currency: string; unit: string; realisation: number; years: number } | null;
+  /** Measured evidence from a sealed VEST file: what workloads cost and what value Finance can book. */
+  evidence: { title: string; report: VestReport; booked: number; claims: number } | null;
   /** Value claims from the Investment Case (Tokenomics Foundation method), full currency units a year. */
   claims: (ClaimsSummary & { currency: string }) | null;
   assumptions: AssumptionRow[];
@@ -190,7 +210,22 @@ export function buildPack(all: LoadedScenario[], policy: BoardPolicy): BoardPack
     investment = { inputs, result, chosen: result[policy.option], title: invFile.envelope.title };
   }
 
-  const layers = layerStatuses(useCase, investment, policy);
+  const evFile = latest(all, 'vest-evidence');
+  let evidence: BoardPack['evidence'] = null;
+  if (evFile) {
+    try {
+      const report = analyseVest((evFile.envelope.inputs as unknown as { tables: VestTables }).tables);
+      evidence = {
+        title: evFile.envelope.title, report,
+        booked: report.claims.filter((c) => c.status === 'Booked').length,
+        claims: report.claims.length,
+      };
+    } catch {
+      evidence = null; // a damaged evidence file never blocks the rest of the pack
+    }
+  }
+
+  const layers = layerStatuses(useCase, investment, policy, evidence);
   const value = investment
     ? {
         reported: investment.result.naive.at.netValue,
@@ -209,10 +244,14 @@ export function buildPack(all: LoadedScenario[], policy: BoardPolicy): BoardPack
       claims = null; // a damaged claim never blocks the rest of the pack
     }
   }
-  return { useCase, investment, layers, value, claims, assumptions: assumptions(useCase, investment, policy), answer: answer(layers, value, investment) };
+  return { useCase, investment, layers, value, claims, evidence, assumptions: assumptions(useCase, investment, policy), answer: answer(layers, value, investment) };
 }
 
-function layerStatuses(uc: BoardPack['useCase'], inv: BoardPack['investment'], p: BoardPolicy): LayerStatus[] {
+function layerStatuses(uc: BoardPack['useCase'], inv: BoardPack['investment'], p: BoardPolicy, ev: BoardPack['evidence']): LayerStatus[] {
+  const ws = ev?.report.workloads ?? [];
+  const measured = ws.length
+    ? ` Measured (VEST): ${ws.map((w) => `${w.workloadId} ${w.cpqo === null ? 'no qualified outcomes' : `${cur(w.cpqo, ev!.report.currency)} per qualified outcome`}, scrap ${w.scrapRate === null ? 'n/a' : pc(w.scrapRate)}`).join('; ')}.`
+    : '';
   const out: LayerStatus[] = [];
 
   // L1: attested controls, with the success-rate headroom as context.
@@ -248,9 +287,16 @@ function layerStatuses(uc: BoardPack['useCase'], inv: BoardPack['investment'], p
     const o = uc.result.costPerOutcome;
     out.push({
       id: 'L3', name: 'AI-enhanced FinOps loop', question: 'Is each AI outcome cheaper than a person doing it?',
-      kpi: `Cost per successful outcome ${cur(o.value, c)} (${cur(o.low, c)} to ${cur(o.high, c)}) vs ${cur(uc.result.humanCostPerTask, c)} by a person.`,
+      kpi: `Cost per successful outcome ${cur(o.value, c)} (${cur(o.low, c)} to ${cur(o.high, c)}) vs ${cur(uc.result.humanCostPerTask, c)} by a person.${measured}`,
       status: uc.result.verdict === 'saves' ? 'holds' : uc.result.verdict === 'marginal' ? 'depends' : 'fails',
       rule: 'Monthly saving above 0 across the cost range = holds; for part of it = depends.',
+    });
+  } else if (measured) {
+    out.push({
+      id: 'L3', name: 'AI-enhanced FinOps loop', question: 'Is each AI outcome cheaper than a person doing it?',
+      kpi: measured.trim(),
+      status: 'no-target',
+      rule: 'Measured from VEST evidence, but no human cost to compare it with: load an AI Use-Case Check scenario.',
     });
   } else out.push(notMeasured('L3', 'AI-enhanced FinOps loop', 'Is each AI outcome cheaper than a person doing it?', 'Load an AI Use-Case Check scenario.'));
 
@@ -271,7 +317,7 @@ function layerStatuses(uc: BoardPack['useCase'], inv: BoardPack['investment'], p
     const c = inv.chosen;
     out.push({
       id: 'L5', name: 'Executive accountability', question: 'Is the return one the board can defend?',
-      kpi: `${c.name}: WA-ROI ${pc(c.at.roi)} at ${pc(inv.result.realisation)} realisation, ${pc(c.atHalf.roi)} at 50%.`,
+      kpi: `${c.name}: WA-ROI ${pc(c.at.roi)} at ${pc(inv.result.realisation)} realisation, ${pc(c.atHalf.roi)} at 50%.${ev ? ` Measured: ${ev.booked} of ${ev.claims} value claims hold as Booked.` : ''}`,
       status: c.atHalf.roi > 0 ? 'holds' : c.at.roi > 0 ? 'depends' : 'fails',
       rule: 'Positive even at 50% benefit realisation = holds; only at the planned level = depends.',
     });

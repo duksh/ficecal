@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { analyseVest, VEST_VERSION, type VestReport, type VestTables } from '@ficecal/engine';
+import { analyseVest, sealScenario, ENGINE_VERSION, SCENARIO_SCHEMA_VERSION, VEST_VERSION, type VestReport, type VestTables } from '@ficecal/engine';
+import { evidenceInputs } from '../lib/board';
 import { readText } from '../lib/readText';
 import { SAMPLE_FILES, TABLE_NAMES, emptyTables, readVestCsv, type VestTableId } from '../lib/vest';
 import { money, pct } from '../lib/format';
@@ -208,6 +209,14 @@ export function EvidenceImport() {
               </table>
             </section>
           )}
+          <section className="panel" aria-labelledby="ev-save">
+            <h2 id="ev-save">5. Take it to the board</h2>
+            <p>
+              Save a sealed evidence file and add it in the Board pack. The pack then shows what each workload costs per qualified outcome, and
+              which value claims hold as Booked. The fingerprint shows the tables were not changed after saving.
+            </p>
+            <SaveEvidence tables={tables} report={r} />
+          </section>
         </>
       )}
 
@@ -227,5 +236,31 @@ export function EvidenceImport() {
         </p>
       </details>
     </section>
+  );
+}
+
+function SaveEvidence({ tables, report }: { tables: VestTables; report: VestReport }) {
+  const [status, setStatus] = useState('');
+  async function save() {
+    const sealed = await sealScenario({
+      schemaVersion: SCENARIO_SCHEMA_VERSION,
+      engineVersion: ENGINE_VERSION,
+      title: `Evidence (VEST ${VEST_VERSION}): ${report.workloads.map((w) => w.workloadId).join(', ') || 'no workload'}`,
+      createdAt: new Date().toISOString(),
+      currency: report.currency,
+      inputs: evidenceInputs(tables),
+    });
+    const blob = new Blob([JSON.stringify(sealed, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `ficecal-evidence-${sealed.hash!.slice(0, 8)}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    setStatus(`Saved. Fingerprint ${sealed.hash!.slice(0, 12)}…`);
+  }
+  return (
+    <p>
+      <button type="button" onClick={save}>Save evidence file</button> <span role="status">{status}</span>
+    </p>
   );
 }

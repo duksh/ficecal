@@ -42,6 +42,7 @@ describe('<EvidenceImport />', () => {
     expect(within(cro).getByText(/Booked needs AttestorId/)).toBeTruthy();
     const cfo = within(claims).getByText('vc_cfo_opex').closest('tr')!;
     expect(within(cfo).getByText('Booked')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Save evidence file' })).toBeTruthy();
   });
 
   it('replaces the sample with your own files and reports a bad file', async () => {

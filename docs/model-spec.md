@@ -426,6 +426,12 @@ One page that answers the CFO's question "Is AI delivering value we can book, an
 
 ---
 
+**VEST evidence in the pack.** The Evidence screen saves a sealed file (`inputs.screen = 'vest-evidence'`, holding the five VEST tables). The pack re-runs §4.8 on the newest verified one:
+- Layer 3's KPI adds cost per qualified outcome and scrap rate per workload. With no Use-Case Check loaded, Layer 3 is "measured, no target", because there is no human baseline to compare with.
+- Layer 5's KPI adds how many value claims hold as Booked.
+- The pack lists booked and reported value per workload and stakeholder role, never added across roles.
+- Statuses still follow the rules above; evidence adds figures, not new thresholds.
+
 ## 7e. Official FOCUS rules — `packages/focus/src/rules.ts`
 
 **Source.** The FOCUS 1.5 requirements model (`specification/requirements_model/releases/1.5`, spec repo tag v1.5, commit 09d09ab, CC BY 4.0). `scripts/gen-focus-rules.mjs` keeps the 1,249 Active rules reachable from the Cost and Usage (790), Contract Commitment (220), Invoice Detail (191) and Billing Period (48) dataset roots. The model has no SKU Price rules. ISO 4217 codes for `CheckNationalCurrency` come from the FinOps Foundation's focus_validator (MIT, commit a144735).
