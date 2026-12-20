@@ -224,6 +224,13 @@ describe('<StartApp /> one-pager and method', () => {
 });
 
 describe('<App /> routing', () => {
+  it('Home links to the front door with its first card', () => {
+    window.location.hash = '#/home';
+    render(<App />);
+    const link = screen.getByRole('link', { name: /Will my business make money\? And when\?/ });
+    expect(link.getAttribute('href')).toBe('#/start');
+  });
+
   it('#/start renders the front door without the panel menu', () => {
     window.location.hash = '#/start';
     render(<App />);
