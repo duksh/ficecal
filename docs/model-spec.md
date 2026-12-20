@@ -189,6 +189,31 @@ Summary: reported = Σ positive claim values; booked = Σ Booked values; share b
 
 *Tests:* `valueClaim.test.ts` (7), `board.test.ts` (claims: 2), `InvestmentCase.test.tsx` (1).
 
+### 4.8 VEST evidence join — `value/vest.ts` (Evidence screen, provisional)
+
+Source: Tokenomics Foundation, VEST Schema v0.3 (10 Dec 2026, early draft). Five CSV tables are read: CostAndUsage (or a FOCUS 1.5 Cost and Usage export, with the model taken from `SkuPriceDetails.ModelId`), Telemetry, Task, Outcome and Value.
+
+- **Allocation.** Each cost row's `EffectiveCost` is shared across the telemetry rows in its Consumption Scope by `ActivityWeight`. A row is in scope when provider and billing account match, and so does every sub-account, resource and model the cost row names. Service name must also match when no resource is named. The telemetry period must lie inside `[ChargePeriodStart, ChargePeriodEnd)`; this is FiceCal's rule, because VEST leaves the time match open. Cost with no matching telemetry, or with zero total weight, is reported as unallocated and is not spread.
+- **KPIs (VEST §4), per workload:**
+  - workload cost = Σ allocated cost, `UNLINKED` and failed tasks included
+  - CPQO = cost ÷ Σ `QualifiedOutcomeCount`, summed over all outcome entries, amendments included
+  - cost per net outcome = cost ÷ Σ `NetOutcomeQuantity`; null when the net is ≤ 0 or the outcome units differ
+  - scrap rate = (`UNLINKED` cost + cost of tasks whose summed `QualifiedTaskCount` is 0, or that never met their bar) ÷ cost
+  - task yield = Σ qualified ÷ Σ attempted tasks, `UNLINKED` left out
+  - outcome survival = Σ qualified ÷ Σ attempted outcomes
+  - value realisation = Σ `RealizedValue` ÷ Σ `PlannedValue`, in the cost currency only
+- **Lenses.** Value is totalled per `StakeholderRoleName` and unit, never across roles. ROI = (value − workload cost) ÷ workload cost, computed separately for Booked and Reported value, and only for value in the cost currency.
+- **Booked check.** A `Booked` claim keeps that status only when all of these hold. Otherwise it counts as Reported, and the reasons are listed.
+  - It has `ValueDestination`, `AttestorId`, `AttestorRoleName`, `AttestedDateTime` and `OutcomeCutoffDateTime`.
+  - The attestor's role differs from the stakeholder role.
+  - `RealizedValue` is set.
+  - The latest outcome entry is `Settled`.
+- **Other flags:**
+  - `RealizedValue` while the outcome is Pending
+  - `EvidenceId` without `EvidenceSystemName`
+  - `RealizedValue` more than 0.5% away from (net outcome recorded by the cut-off × `ConversionMultiplier`)
+- One billing currency per load. Mixed currencies are refused.
+
 ## 5. Workforce Transition Cost and Value — `wtcv/waRoi.ts`
 
 Implements proposal F15 §4.3.7, Tables 1 and 2.

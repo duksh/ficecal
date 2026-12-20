@@ -6,10 +6,11 @@ import { ComingSoon } from './screens/ComingSoon';
 import { FocusExplorer } from './screens/FocusExplorer';
 import { InvestmentCase } from './screens/InvestmentCase';
 import { ModelLab } from './screens/ModelLab';
+import { EvidenceImport } from './screens/EvidenceImport';
 import { BoardPack } from './screens/BoardPack';
 import { ExpertReview } from './screens/ExpertReview';
 
-export type Route = 'home' | 'use-case' | 'focus' | 'investment' | 'lab' | 'board' | 'review' | 'learn';
+export type Route = 'home' | 'use-case' | 'focus' | 'investment' | 'lab' | 'board' | 'evidence' | 'review' | 'learn';
 
 const NAV: { route: Route; label: string }[] = [
   { route: 'home', label: 'Home' },
@@ -17,6 +18,7 @@ const NAV: { route: Route; label: string }[] = [
   { route: 'focus', label: 'FOCUS Explorer' },
   { route: 'investment', label: 'Investment Case' },
   { route: 'lab', label: 'Model Lab' },
+  { route: 'evidence', label: 'Evidence (VEST)' },
   { route: 'board', label: 'Board pack' },
   { route: 'review', label: 'Expert review' },
   { route: 'learn', label: 'Learn' },
@@ -63,6 +65,7 @@ export function App() {
         {route === 'focus' && <FocusExplorer />}
         {route === 'investment' && <InvestmentCase />}
         {route === 'lab' && <ModelLab />}
+        {route === 'evidence' && <EvidenceImport />}
         {route === 'board' && <BoardPack />}
         {route === 'review' && <ExpertReview />}
         {route === 'learn' && <Learn />}
