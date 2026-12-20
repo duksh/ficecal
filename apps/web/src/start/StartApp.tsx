@@ -10,13 +10,14 @@ import { FICECAL_RELEASE } from '../lib/release';
 import { STRINGS, type Strings } from './strings';
 import { CURRENCIES, FX_AS_OF, PER_USD, convert, fmtMoney, fmtNumber, fmtPct, type Currency, type Lang } from './money';
 import { evaluateCloud, type CloudInputs, type CloudResult, type Evidence, type MeasuredFacts } from './cloudCheck';
-import { measureBill, type BillProblem } from './billCheck';
+import { measureBill } from './billCheck';
+import { aiBoardChecks, cloudBoardChecks, type BoardCheck, type CheckStatus } from './boardChecks';
 import { analyseFile } from '../lib/focusFile';
 import { evaluateAi, PRESETS, TASKS, type AiCheck, type TaskKind } from './aiCheck';
 import { fromQuery, queryFromHash, shareUrl, type Shared } from './share';
 import './start.css';
 
-type Screen = 'home' | 'pick' | 'cloud' | 'ai' | 'verdict' | 'about';
+type Screen = 'home' | 'pick' | 'cloud' | 'ai' | 'verdict' | 'about' | 'onepager' | 'method';
 type Check = 'cloud' | 'ai';
 type View = 'board' | 'expert';
 
@@ -177,6 +178,7 @@ export function StartApp() {
         </button>
         <nav aria-label={t.nav.quick} className="fd-nav">
           <button type="button" onClick={() => go('pick')}>{t.nav.quick}</button>
+          <button type="button" onClick={() => go('method')}>{t.method.nav}</button>
           <button type="button" onClick={() => go('about')}>{t.nav.about}</button>
           <a href="#/home">{t.nav.toolkit}</a>
         </nav>
@@ -218,8 +220,12 @@ export function StartApp() {
           <AiQuestions t={t} cur={cur} form={ai} setForm={setAi} step={step} setStep={setStep} done={() => go('verdict')} back={() => go('pick')} headingRef={headingRef} />
         )}
         {screen === 'verdict' && (
-          <Verdict t={t} lang={lang} cur={cur} view={view} check={check} cloud={cloud} ai={ai} start={start} again={() => go('home')} headingRef={headingRef} />
+          <Verdict t={t} lang={lang} cur={cur} view={view} check={check} cloud={cloud} ai={ai} start={start} again={() => go('home')} onePager={() => go('onepager')} method={() => go('method')} headingRef={headingRef} />
         )}
+        {screen === 'onepager' && (
+          <OnePager t={t} lang={lang} cur={cur} view={view} check={check} cloud={cloud} ai={ai} start={start} again={() => go('verdict')} onePager={() => go('onepager')} method={() => go('method')} headingRef={headingRef} />
+        )}
+        {screen === 'method' && <Method t={t} lang={lang} cur={cur} headingRef={headingRef} />}
         {screen === 'about' && <About t={t} headingRef={headingRef} />}
       </main>
 
@@ -545,27 +551,38 @@ interface VerdictProps {
   ai: AiForm;
   start: (c: Check) => void;
   again: () => void;
+  onePager: () => void;
+  method: () => void;
   headingRef: HeadingRef;
+}
+
+/** The current answers, worked out once for the verdict and the one-pager. */
+type Worked =
+  | { check: 'cloud'; inputs: CloudInputs; result: CloudResult; shared: Shared }
+  | { check: 'ai'; res: AiCheck; shared: Shared }
+  | null;
+
+function work(p: Pick<VerdictProps, 'check' | 'cloud' | 'ai' | 'cur' | 'lang'>): Worked {
+  const { cur, lang } = p;
+  if (p.check === 'cloud') {
+    const inputs = cloudInputsOf(p.cloud);
+    return inputs ? { check: 'cloud', inputs, result: evaluateCloud(inputs), shared: { check: 'cloud', cloud: inputs, cur, lang } } : null;
+  }
+  const volume = num(p.ai.volume);
+  const hand = num(p.ai.hand);
+  if (!(volume > 0 && hand >= 0)) return null;
+  return {
+    check: 'ai',
+    res: evaluateAi({ task: p.ai.task, tasksPerMonth: volume, humanCostPerTask: hand, currency: cur }),
+    shared: { check: 'ai', task: p.ai.task, volume, hand, cur, lang },
+  };
 }
 
 function Verdict(p: VerdictProps) {
   const { t, lang, cur, check } = p;
-  let shared: Shared | null = null;
-  let body: ReactNode = null;
-  if (check === 'cloud') {
-    const inputs = cloudInputsOf(p.cloud);
-    if (inputs) {
-      shared = { check: 'cloud', cloud: inputs, cur, lang };
-      body = <CloudVerdict {...p} inputs={inputs} result={evaluateCloud(inputs)} />;
-    }
-  } else {
-    const volume = num(p.ai.volume);
-    const hand = num(p.ai.hand);
-    if (volume > 0 && hand >= 0) {
-      shared = { check: 'ai', task: p.ai.task, volume, hand, cur, lang };
-      body = <AiVerdict {...p} res={evaluateAi({ task: p.ai.task, tasksPerMonth: volume, humanCostPerTask: hand, currency: cur })} />;
-    }
-  }
+  const w = work(p);
+  const shared = w?.shared ?? null;
+  const body = !w ? null : w.check === 'cloud' ? <CloudVerdict {...p} inputs={w.inputs} result={w.result} /> : <AiVerdict {...p} res={w.res} />;
   return (
     <section className="fd-section fd-verdict">
       <h1 ref={p.headingRef} tabIndex={-1}>{t.verdict.title}</h1>
@@ -573,6 +590,8 @@ function Verdict(p: VerdictProps) {
       {cur !== 'USD' && check === 'ai' && <p className="fd-small">{t.verdict.fx(fmtNumber(PER_USD[cur], lang, 2), FX_AS_OF)} <Chip t={t} e="assumed" /></p>}
       {shared && <ShareBox t={t} shared={shared} />}
       <div className="fd-ctas">
+        {w && <button type="button" className="fd-btn fd-primary" onClick={p.onePager}>{t.page.button}</button>}
+        <button type="button" className="fd-btn" onClick={p.method}>{t.method.nav}</button>
         <button type="button" className="fd-btn" onClick={() => p.start(check === 'cloud' ? 'ai' : 'cloud')}>{t.verdict.other(check === 'cloud')}</button>
         <button type="button" className="fd-btn" onClick={p.again}>{t.verdict.again}</button>
         <a className="fd-btn" href={check === 'cloud' ? '#/focus' : '#/use-case'}>{t.verdict.fullCheck}</a>
@@ -729,6 +748,213 @@ function ShareBox({ t, shared }: { t: Strings; shared: Shared }) {
       <button type="button" className="fd-btn fd-primary" onClick={copy}>{copied ? t.verdict.copied : t.verdict.copy}</button>
       <span role="status" className="fd-sr">{copied ? t.verdict.copied : ''}</span>
     </div>
+  );
+}
+
+/* ---------- One page for the board ---------- */
+
+const STATUS_KIND: Record<CheckStatus, 'good' | 'info' | 'warn' | 'bad' | 'muted'> = {
+  holds: 'good',
+  partly: 'warn',
+  fails: 'bad',
+  notMeasured: 'muted',
+  depends: 'info',
+};
+const STATUS_ICON: Record<CheckStatus, string> = { holds: '✓', partly: '!', fails: '✕', notMeasured: '–', depends: '?' };
+
+function OnePager(p: VerdictProps) {
+  const { t, lang, cur } = p;
+  const w = work(p);
+  const m = (v: number) => fmtMoney(v, cur, lang);
+  const date = new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { dateStyle: 'long' }).format(new Date());
+  if (!w) return <p role="alert" className="fd-error">{t.q.invalid}</p>;
+
+  let badge: ReactNode;
+  let sentence: string;
+  let kpis: [string, string][];
+  let checks: { label: string; c: BoardCheck<string> }[];
+  let assumptions: [Evidence, string, string][];
+  if (w.check === 'cloud') {
+    const { inputs: i, result: r } = w;
+    const kind = r.verdict === 'clear' ? 'warn' : r.verdict === 'some' ? 'info' : 'good';
+    badge = <Badge kind={kind} label={t.verdict.cloud[r.verdict]} />;
+    sentence = r.saving.value > 0 ? t.verdict.cloudSentence(m(r.saving.value), fmtPct(r.savingShare, lang, 1), m(r.saving.high)) : t.verdict.cloudZero;
+    kpis = [
+      [t.verdict.kpi.saving, m(r.saving.value)],
+      [t.verdict.kpi.share, fmtPct(r.savingShare, lang, 1)],
+      r.perCustomer ? [t.verdict.kpi.perCustomer, t.verdict.perCustomer(m(r.perCustomer.now), m(r.perCustomer.after))] : [t.verdict.kpi.owners, fmtPct(r.untraced, lang)],
+    ];
+    checks = cloudBoardChecks(i, r).map((c) => ({ label: t.page.cloud[c.id], c }));
+    assumptions = [
+      [i.measured ? 'bill' : 'input', t.q.bill[0]!, m(i.bill)],
+      [i.measured?.coverMeasured ? 'bill' : 'input', t.q.cover[0]!, fmtPct(i.cover, lang)],
+      ['assumed', t.assumption.steady, fmtPct(0.6, lang)],
+      ['cited', t.assumption.discount, fmtPct(0.28, lang)],
+      ['notMeasured', t.assumption.waste, ''],
+    ];
+  } else {
+    const { inputs: i, result: r } = w.res;
+    const pay = r.paybackMonths.value;
+    const payText = pay === null ? t.verdict.never : t.verdict.months(fmtNumber(pay, lang, 1));
+    badge = <AiBadge t={t} verdict={r.verdict} />;
+    sentence = r.monthlySaving.value > 0 ? t.verdict.aiSentence(m(r.monthlySaving.value), payText) : t.verdict.aiCosts(m(r.blendedCostPerTask.value), m(i.humanCostPerTask));
+    kpis = [
+      [t.verdict.kpi.perTask, `${m(r.blendedCostPerTask.value)} / ${m(i.humanCostPerTask)}`],
+      [t.verdict.kpi.aiSaving, m(r.monthlySaving.value)],
+      [t.verdict.kpi.payback, payText],
+    ];
+    checks = aiBoardChecks(r).map((c) => ({ label: t.page.ai[c.id], c }));
+    assumptions = [
+      ['input', t.q.volume[0]!, fmtNumber(i.tasksPerMonth, lang, 0)],
+      ['input', t.q.hand[0]!, m(i.humanCostPerTask)],
+      ['assumed', t.aiAssume.success, fmtPct(i.successRate, lang)],
+      ['assumed', t.aiAssume.share, `${fmtPct(i.tokenShareOfTCA.value, lang)} (${fmtPct(i.tokenShareOfTCA.low, lang)}–${fmtPct(i.tokenShareOfTCA.high, lang)})`],
+      ['assumed', t.aiAssume.setup, m(i.setupCost)],
+    ];
+  }
+  const showValue = (c: BoardCheck<string>) =>
+    c.value === undefined ? '' : c.id === 'payback' ? t.verdict.months(fmtNumber(c.value, lang, 1)) : fmtPct(c.value, lang);
+
+  return (
+    <section className="fd-section">
+      <div className="fd-ctas fd-noprint">
+        <button type="button" className="fd-btn fd-primary" onClick={() => window.print()}>{t.page.print}</button>
+        <button type="button" className="fd-btn" onClick={p.again}>{t.page.back}</button>
+      </div>
+      <article className="fd-sheet" aria-labelledby="fd-sheet-title">
+        <header className="fd-sheet-head">
+          <span className="fd-brandmark">FiceCal</span>
+          <span className="fd-small">{date}</span>
+        </header>
+        <h1 id="fd-sheet-title" ref={p.headingRef} tabIndex={-1}>
+          {t.page.title}: {w.check === 'cloud' ? t.pick.cloud[0] : t.pick.ai[0]}
+        </h1>
+        {w.check === 'cloud' && w.inputs.measured && <p className="fd-banner fd-good">{t.bill.banner(w.inputs.measured.months)}</p>}
+        {badge}
+        <p className="fd-lead">{sentence}</p>
+        <div className="fd-kpis">{kpis.map(([l, v]) => <Kpi key={l} label={l} value={v} />)}</div>
+        <h2>{t.page.checks}</h2>
+        <table className="fd-checks">
+          <tbody>
+            {checks.map(({ label, c }) => (
+              <tr key={c.id}>
+                <th scope="row">{label}</th>
+                <td>
+                  <span className={`fd-pill fd-${STATUS_KIND[c.status]}`}>
+                    <span aria-hidden="true">{STATUS_ICON[c.status]}</span> {t.page.status[c.status]}
+                  </span>
+                </td>
+                <td className="fd-num">{showValue(c)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <h2>{t.verdict.assumptions}</h2>
+        <ul className="fd-assume">
+          {assumptions.map(([e, l, v]) => (
+            <li key={l}><Chip t={t} e={e} /> {l} {v && <strong>{v}</strong>}</li>
+          ))}
+        </ul>
+        <p className="fd-small">{t.page.rules}</p>
+        <p className="fd-small">
+          {t.page.made(date)} {t.page.link}: <span className="fd-url">{shareUrl(w.shared)}</span>
+        </p>
+      </article>
+    </section>
+  );
+}
+
+/* ---------- How we calculate ---------- */
+
+/** Evidence behind each AI step: presets and token share are assumed, success rate assumed, volume and hand cost yours, setup assumed. */
+const AI_STEP_EVIDENCE: Evidence[][] = [['assumed'], ['assumed'], ['assumed', 'input'], ['input'], ['assumed']];
+
+function Method({ t, lang, cur, headingRef }: { t: Strings; lang: Lang; cur: Currency; headingRef: HeadingRef }) {
+  const m = (v: number) => fmtMoney(v, cur, lang);
+  const bill = convert(EXAMPLE_CLOUD_MUR.bill, 'MUR', cur);
+  const customers = 40_000;
+  const cloudEx = evaluateCloud({ bill, cover: EXAMPLE_CLOUD_MUR.cover, traced: EXAMPLE_CLOUD_MUR.traced, customers });
+  const ai = evaluateAi({ task: 'support', tasksPerMonth: EXAMPLE_AI_MUR.volume, humanCostPerTask: convert(EXAMPLE_AI_MUR.hand, 'MUR', cur), currency: cur });
+  const r = ai.result;
+  const pay = r.paybackMonths.value;
+  const aiValues = [
+    m(r.tokenCostPerTask),
+    m(r.tcaPerTask.value),
+    m(r.blendedCostPerTask.value),
+    m(r.monthlySaving.value),
+    pay === null ? t.verdict.never : t.verdict.months(fmtNumber(pay, lang, 1)),
+  ];
+  const cloudRows = t.method.cloudSteps({
+    bill: m(bill),
+    steady: m(cloudEx.steadyUsage),
+    saving: m(cloudEx.saving.value),
+    now: m(cloudEx.perCustomer!.now),
+    after: m(cloudEx.perCustomer!.after),
+    customers: fmtNumber(customers, lang, 0),
+  });
+  return (
+    <section className="fd-section">
+      <h1 ref={headingRef} tabIndex={-1}>{t.method.title}</h1>
+      <p className="fd-lead">{t.method.lead}</p>
+
+      <div className="fd-card">
+        <h2>{t.method.labels}</h2>
+        <dl className="fd-labels">
+          {(['input', 'assumed', 'cited', 'bill', 'notMeasured'] as Evidence[]).map((e) => (
+            <div key={e}>
+              <dt><Chip t={t} e={e} /></dt>
+              <dd>{t.method.labelText[e]}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <div className="fd-card">
+        <h2>{t.method.cloudTitle}</h2>
+        <ol className="fd-ladder">
+          {cloudRows.map(([label, value, ev]) => (
+            <li key={label}>
+              <span>{label}</span>
+              <strong>{value}</strong>
+              <span>{ev.map((e) => <Chip key={e} t={t} e={e} />)}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="fd-small">{t.method.cloudWhy}</p>
+      </div>
+
+      <div className="fd-card">
+        <h2>{t.method.aiTitle}</h2>
+        <p className="fd-small">{t.method.example}: {t.example.aiCase(fmtNumber(EXAMPLE_AI_MUR.volume, lang, 0), m(ai.inputs.humanCostPerTask))}</p>
+        <ol className="fd-ladder">
+          {t.method.aiSteps.map((label, k) => (
+            <li key={label}>
+              <span>{label}</span>
+              <strong>{aiValues[k]}</strong>
+              <span>{AI_STEP_EVIDENCE[k]!.map((e) => <Chip key={e} t={t} e={e} />)}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="fd-small">{t.method.aiWhy}</p>
+      </div>
+
+      <div className="fd-card">
+        <h2>{t.method.sources}</h2>
+        <ul>
+          {t.method.sourceList.map(([label, href]) => (
+            <li key={href}><a href={href}>{label}</a></li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="fd-band">
+        <h2>{t.method.challenge}</h2>
+        <p>{t.method.challengeText}</p>
+        <div className="fd-ctas">
+          <a className="fd-btn fd-light" href="https://github.com/duksh/ficecal/issues">{t.method.challengeLink}</a>
+        </div>
+      </div>
+    </section>
   );
 }
 
