@@ -10,6 +10,13 @@ export function Home() {
       </header>
       <ul className="cards">
         <li>
+          <a className="card" href="#/start">
+            <h2>Will my business make money? And when?</h2>
+            <p>Break-even, months to get there and the cash it takes, with your cloud and AI costs feeding in. Start here if you are new.</p>
+            <span className="card-for">For founders, owners and boards</span>
+          </a>
+        </li>
+        <li>
           <a className="card" href="#/use-case">
             <h2>Is this AI use case worth it?</h2>
             <p>Cost per task and per successful outcome, against doing it by hand. Takes about 3 minutes.</p>
