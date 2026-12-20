@@ -206,3 +206,14 @@
 .fd .fd-feed { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 .fd .fd-feed > div { display: flex; flex-direction: column; gap: .3rem; background: #f4f6f8; border-radius: 10px; padding: .8rem .9rem; font-size: .92rem; }
 .fd .fd-feed > div.fd-feed-end { background: var(--fd-brand); color: #fff; }
+
+/* Unit economics cards */
+.fd .fd-table-wrap { overflow-x: auto; }
+.fd .fd-trend th, .fd .fd-trend td { font-variant-numeric: tabular-nums; }
+.fd .fd-neg { color: var(--fd-bad); }
+.fd .fd-pos { color: var(--fd-good); }
+.fd .fd-spark { width: 100%; height: auto; display: block; background: #fbfcfd; border: 1px solid var(--fd-line); border-radius: 10px; margin: 0 0 1rem; }
+.fd .fd-untagged td { color: var(--fd-warn); font-weight: 600; }
+.fd .fd-inline { display: inline-flex; gap: .4rem; align-items: center; margin: 0 0 .5rem; font-size: .92rem; }
+.fd .fd-inline select { font: inherit; padding: .2rem .4rem; border: 1px solid var(--fd-line); border-radius: 6px; }
+.fd .fd-card label.fd-btn:focus-within { outline: 3px solid #e69f00; }

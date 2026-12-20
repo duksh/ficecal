@@ -76,6 +76,31 @@ describe('<StartApp /> executive front door', () => {
     expect((screen.getByRole('spinbutton', { name: 'Cloud per customer' }) as HTMLInputElement).value).toBe('50');
   });
 
+  it('business door: unit economics: LTV:CAC, 12-month margins and cost per customer by tag', async () => {
+    render(<StartApp />);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Check my business' })[0]!);
+    // Café: margin 600, churn 3%, CAC Rs 2,000 → LTV Rs 20,000, 10 : 1, payback 3.3 months
+    expect(screen.getByText('Worth winning')).toBeTruthy();
+    expect(screen.getByText('Rs 20,000')).toBeTruthy();
+    expect(screen.getByText('10 : 1')).toBeTruthy();
+    expect(screen.getByText('3.3 months')).toBeTruthy();
+    // Margins: gross 60%, operating −40% now, rising
+    expect(screen.getByText('60%')).toBeTruthy();
+    expect(screen.getByRole('img', { name: /Operating margin each month/ })).toBeTruthy();
+    // Tags from the sample bill (USD): team app, data, and unowned
+    const csv = readFileSync(resolve(__dirname, '../public/samples/focus-1.5-sample.csv'), 'utf8');
+    const input = screen.getByLabelText('Choose a FOCUS CSV') as HTMLInputElement;
+    await userEvent.upload(input, new File([csv], 'bill.csv', { type: 'text/csv' }));
+    expect(await screen.findByText('No tag: nobody owns this')).toBeTruthy();
+    expect(screen.getByText('app')).toBeTruthy();
+    expect(screen.getByText('18.8%')).toBeTruthy();
+    // Raising churn makes the customer worth less
+    const churn = screen.getByRole('spinbutton', { name: 'Customers who leave each month' });
+    await userEvent.clear(churn);
+    await userEvent.type(churn, '40');
+    expect(screen.getByText('Losing money on each customer')).toBeTruthy();
+  });
+
   it('business door: a share link reopens the same answer in French', () => {
     window.location.hash = '#/start?check=business&fixed=300000&price=1000&other=350&cloud=50&ai=0&customers=300&growth=8&cur=MUR&lang=fr';
     render(<StartApp />);
