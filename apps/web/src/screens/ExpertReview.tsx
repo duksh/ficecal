@@ -1,12 +1,13 @@
 import { useEffect, useId, useState } from 'react';
-import { ENGINE_VERSION, susScore } from '@ficecal/engine';
+import { susScore } from '@ficecal/engine';
 import {
   CRITERIA, CROSS_CUTTING, COSO_CATEGORIES, DISCIPLINES, EXPERIENCE, LAYERS, SUS_ITEMS, TASKS, TASK_OUTCOMES,
-  ICVI_KEEP, analysePanel, emptyResponse, panelToMarkdown, parseResponse, progress, responsesToCsv, sealResponse, validCode, verifyResponse,
+  ICVI_KEEP, INSTRUMENT_ID, INSTRUMENT_VERSION, analysePanel, emptyResponse, panelToMarkdown, parseResponse, progress, responsesToCsv, sealResponse, validCode, verifyResponse,
   type PanelAnalysis, type Placement, type ReviewResponse, type TaskOutcome,
 } from '../lib/review';
 import { pct } from '../lib/format';
 import { readText } from '../lib/readText';
+import { FICECAL_RELEASE } from '../lib/release';
 
 const DRAFT_KEY = 'ficecal.expert-review.draft.v1';
 
@@ -21,7 +22,7 @@ function loadDraft(): ReviewResponse {
   } catch {
     /* no storage, or an old draft: start fresh */
   }
-  return emptyResponse(new Date().toISOString(), ENGINE_VERSION);
+  return emptyResponse(new Date().toISOString(), FICECAL_RELEASE);
 }
 
 function download(name: string, text: string, type: string) {
@@ -44,6 +45,7 @@ export function ExpertReview() {
           The structured evaluation of the AAPGF framework and of FiceCal, for the research panel (DBA research, Activity 3).
           Your answers stay in this browser until you download them.
         </p>
+        <p className="hint">FiceCal release {FICECAL_RELEASE} · instrument {INSTRUMENT_ID} v{INSTRUMENT_VERSION}</p>
       </header>
       <div className="mode-switch" role="group" aria-label="Who are you?">
         <button type="button" aria-pressed={mode === 'take-part'} className={mode === 'take-part' ? '' : 'secondary'} onClick={() => setMode('take-part')}>I am a panel member</button>
@@ -233,7 +235,7 @@ function TakePart() {
           <button type="button" onClick={exportFile}>Download my answers</button>{' '}
           {confirmClear ? (
             <>
-              <button type="button" className="secondary" onClick={() => { setR(emptyResponse(new Date().toISOString(), ENGINE_VERSION)); setConfirmClear(false); setStatus('Cleared.'); }}>Yes, clear everything</button>{' '}
+              <button type="button" className="secondary" onClick={() => { setR(emptyResponse(new Date().toISOString(), FICECAL_RELEASE)); setConfirmClear(false); setStatus('Cleared.'); }}>Yes, clear everything</button>{' '}
               <button type="button" className="link" onClick={() => setConfirmClear(false)}>Keep my answers</button>
             </>
           ) : (

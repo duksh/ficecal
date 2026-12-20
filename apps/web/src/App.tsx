@@ -9,6 +9,7 @@ import { ModelLab } from './screens/ModelLab';
 import { EvidenceImport } from './screens/EvidenceImport';
 import { BoardPack } from './screens/BoardPack';
 import { ExpertReview } from './screens/ExpertReview';
+import { FICECAL_RELEASE } from './lib/release';
 
 export type Route = 'home' | 'use-case' | 'focus' | 'investment' | 'lab' | 'board' | 'evidence' | 'review' | 'learn';
 
@@ -72,7 +73,7 @@ export function App() {
       </main>
       <footer className="site-foot">
         <p>
-          FiceCal v2 preview · engine and method are open: <a href="https://github.com/duksh/ficecal">github.com/duksh/ficecal</a> ·{' '}
+          FiceCal {FICECAL_RELEASE} · engine and method are open: <a href="https://github.com/duksh/ficecal">github.com/duksh/ficecal</a> ·{' '}
           <strong>No tracking. Nothing you type leaves your browser.</strong>
         </p>
         <p>
