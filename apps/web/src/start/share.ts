@@ -5,16 +5,21 @@
  * Cloud: #/start?check=cloud&bill=2000000&cover=25&traced=65&customers=40000&cur=MUR&lang=en
  * Bill:  …&source=bill&months=2&unused=39.8&util=90.5 (figures read from a FOCUS file)
  * AI:    #/start?check=ai&task=support&volume=20000&hand=95&cur=MUR&lang=fr
+ * Business: #/start?check=business&fixed=300000&price=1000&other=350&cloud=50&ai=0&customers=300&growth=8&commit=1&cur=MUR&lang=en
  */
 import { CURRENCIES, type Currency, type Lang } from './money';
 import { TASKS, type TaskKind } from './aiCheck';
 import type { CloudInputs } from './cloudCheck';
+import type { BusinessInputs, WhatIfs } from './businessCheck';
 
 export const SITE = 'https://duksh.github.io/ficecal/';
 
 export type Shared =
   | { check: 'cloud'; cloud: CloudInputs; cur: Currency; lang: Lang }
-  | { check: 'ai'; task: TaskKind; volume: number; hand: number; cur: Currency; lang: Lang };
+  | { check: 'ai'; task: TaskKind; volume: number; hand: number; cur: Currency; lang: Lang }
+  | { check: 'business'; business: BusinessInputs; whatIfs: WhatIfs; cur: Currency; lang: Lang };
+
+const BUSINESS_MONEY = ['fixed', 'price', 'other', 'cloud', 'ai'] as const;
 
 const pct = (share: number) => String(Math.round(share * 1000) / 10);
 
@@ -33,6 +38,13 @@ export function toQuery(s: Shared): string {
       if (m.utilisation !== null) q.set('util', pct(m.utilisation));
       if (!m.coverMeasured) q.set('cover_by', 'you');
     }
+  } else if (s.check === 'business') {
+    const b = s.business;
+    for (const k of BUSINESS_MONEY) q.set(k, String(Math.round(b[k] * 100) / 100));
+    if (b.customers !== undefined) q.set('customers', String(b.customers));
+    if (b.growth !== undefined) q.set('growth', pct(b.growth));
+    if (s.whatIfs.commit) q.set('commit', '1');
+    if (s.whatIfs.aiSupport) q.set('aisupport', '1');
   } else {
     q.set('task', s.task);
     q.set('volume', String(s.volume));
@@ -68,6 +80,17 @@ export function fromQuery(query: string): Shared | null {
       measured = { months, unusedPerMonth, utilisation: util, coverMeasured: q.get('cover_by') !== 'you' };
     }
     return { check: 'cloud', cloud: { bill, cover, traced, ...(customers ? { customers } : {}), ...(measured ? { measured } : {}) }, cur, lang };
+  }
+  if (q.get('check') === 'business') {
+    const vals = BUSINESS_MONEY.map((k) => num(q.get(k)));
+    if (!vals.every((v) => v >= 0)) return null;
+    const [fixed, price, other, cloud, ai] = vals as [number, number, number, number, number];
+    const customers = q.has('customers') ? num(q.get('customers')) : undefined;
+    const growth = q.has('growth') ? num(q.get('growth')) / 100 : undefined;
+    if (customers !== undefined && !(customers >= 0)) return null;
+    if (growth !== undefined && !(growth >= 0 && growth <= 1)) return null;
+    const business: BusinessInputs = { fixed, price, other, cloud, ai, ...(customers !== undefined ? { customers } : {}), ...(growth !== undefined ? { growth } : {}) };
+    return { check: 'business', business, whatIfs: { commit: q.get('commit') === '1', aiSupport: q.get('aisupport') === '1' }, cur, lang };
   }
   if (q.get('check') === 'ai') {
     const task = q.get('task') as TaskKind;

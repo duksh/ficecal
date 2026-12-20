@@ -15,10 +15,15 @@ import { aiBoardChecks, cloudBoardChecks, type BoardCheck, type CheckStatus } fr
 import { analyseFile } from '../lib/focusFile';
 import { evaluateAi, PRESETS, TASKS, type AiCheck, type TaskKind } from './aiCheck';
 import { fromQuery, queryFromHash, shareUrl, type Shared } from './share';
+import { Badge, Chip, Kpi, ShareBox } from './ui';
+import { Business, businessExample, blankBusiness, businessFormOf, convertBusinessForm, type BusinessForm, type Feeds } from './Business';
+import type { WhatIfs } from './businessCheck';
 import './start.css';
 
-type Screen = 'home' | 'pick' | 'cloud' | 'ai' | 'verdict' | 'about' | 'onepager' | 'method';
+type Screen = 'home' | 'pick' | 'business' | 'cloud' | 'ai' | 'verdict' | 'about' | 'onepager' | 'method';
 type Check = 'cloud' | 'ai';
+/** The three doors: the business check is the main one; cloud and AI feed its cost per customer. */
+type Door = 'business' | Check;
 type View = 'board' | 'expert';
 
 /** Figures read from a FOCUS bill, and the answers they filled in (so an edit drops the "From your bill" label). */
@@ -62,6 +67,25 @@ function measuredOf(f: CloudForm): MeasuredFacts | undefined {
 
 const pctText = (share: number) => String(Math.round(share * 1000) / 10);
 
+/** What the cloud and AI checks can feed into the business check's cost per customer, when they have been answered. */
+function feedsOf(cloud: CloudForm, ai: AiForm, biz: BusinessForm, cur: Currency, answered: Record<Check, boolean>): Feeds {
+  const bizCustomers = num(biz.customers);
+  const ci = answered.cloud ? cloudInputsOf(cloud) : null;
+  let cloudFeed: Feeds['cloud'] = null;
+  if (ci) {
+    const customers = ci.customers ?? (bizCustomers > 0 ? bizCustomers : undefined);
+    if (customers) cloudFeed = { perCustomer: ci.bill / customers, measured: Boolean(ci.measured) };
+  }
+  let aiFeed: Feeds['ai'] = null;
+  const volume = num(ai.volume);
+  const hand = num(ai.hand);
+  if (answered.ai && volume > 0 && hand >= 0 && bizCustomers > 0) {
+    const res = evaluateAi({ task: ai.task, tasksPerMonth: volume, humanCostPerTask: hand, currency: cur });
+    aiFeed = { perCustomer: (res.result.blendedCostPerTask.value * volume) / bizCustomers };
+  }
+  return { cloud: cloudFeed, ai: aiFeed };
+}
+
 function readShared(): Shared | null {
   if (typeof window === 'undefined') return null;
   return fromQuery(queryFromHash(window.location.hash));
@@ -72,9 +96,13 @@ export function StartApp() {
   const [lang, setLang] = useState<Lang>(shared?.lang ?? 'en');
   const [cur, setCur] = useState<Currency>(shared?.cur ?? 'MUR');
   const [view, setView] = useState<View>('board');
-  const [screen, setScreen] = useState<Screen>(shared ? 'verdict' : 'home');
-  const [check, setCheck] = useState<Check>(shared?.check ?? 'cloud');
+  const [screen, setScreen] = useState<Screen>(shared ? (shared.check === 'business' ? 'business' : 'verdict') : 'home');
+  const [check, setCheck] = useState<Check>(shared && shared.check !== 'business' ? shared.check : 'cloud');
+  const [biz, setBiz] = useState<BusinessForm>(() => (shared?.check === 'business' ? businessFormOf(shared.business) : blankBusiness(shared?.cur ?? 'MUR')));
+  const [whatIfs, setWhatIfs] = useState<WhatIfs>(shared?.check === 'business' ? shared.whatIfs : { commit: false, aiSupport: false });
   const [step, setStep] = useState(0);
+  /** Which checks the visitor has answered: only those may feed the business check (the forms start pre-filled with examples). */
+  const [answered, setAnswered] = useState<Record<Check, boolean>>({ cloud: shared?.check === 'cloud', ai: shared?.check === 'ai' });
   const [cloud, setCloud] = useState<CloudForm>(() =>
     shared?.check === 'cloud'
       ? {
@@ -102,10 +130,11 @@ export function StartApp() {
     setScreen(s);
     requestAnimationFrame(() => headingRef.current?.focus());
   };
-  const start = (c: Check) => {
-    setCheck(c);
+  const start = (d: Door) => {
+    if (d === 'business') return go('business');
+    setCheck(d);
     setStep(0);
-    go(c);
+    go(d);
   };
 
   /** Switching currency converts the money answers, so the verdict keeps its meaning. */
@@ -124,6 +153,7 @@ export function StartApp() {
       return { ...c, bill, fromBill: { ...b, bill, facts: { ...b.facts, unusedPerMonth: Math.round(unused * 100) / 100 } } };
     });
     setAi((a) => ({ ...a, hand: conv(a.hand, 2) }));
+    setBiz((b) => convertBusinessForm(b, cur, next));
     setCur(next);
   };
 
@@ -213,11 +243,14 @@ export function StartApp() {
       <main id="main" tabIndex={-1} className="fd-main">
         {screen === 'home' && <Home t={t} lang={lang} cur={cur} start={start} headingRef={headingRef} drop={drop} />}
         {screen === 'pick' && <Pick t={t} start={start} headingRef={headingRef} />}
+        {screen === 'business' && (
+          <Business t={t} lang={lang} cur={cur} view={view} form={biz} setForm={setBiz} whatIfs={whatIfs} setWhatIfs={setWhatIfs} feeds={feedsOf(cloud, ai, biz, cur, answered)} start={start} method={() => go('method')} headingRef={headingRef} />
+        )}
         {screen === 'cloud' && (
-          <CloudQuestions t={t} cur={cur} form={cloud} setForm={setCloud} drop={drop} note={billNote} step={step} setStep={setStep} done={() => go('verdict')} back={() => go('pick')} headingRef={headingRef} />
+          <CloudQuestions t={t} cur={cur} form={cloud} setForm={setCloud} drop={drop} note={billNote} step={step} setStep={setStep} done={() => { setAnswered((a) => ({ ...a, cloud: true })); go('verdict'); }} back={() => go('pick')} headingRef={headingRef} />
         )}
         {screen === 'ai' && (
-          <AiQuestions t={t} cur={cur} form={ai} setForm={setAi} step={step} setStep={setStep} done={() => go('verdict')} back={() => go('pick')} headingRef={headingRef} />
+          <AiQuestions t={t} cur={cur} form={ai} setForm={setAi} step={step} setStep={setStep} done={() => { setAnswered((a) => ({ ...a, ai: true })); go('verdict'); }} back={() => go('pick')} headingRef={headingRef} />
         )}
         {screen === 'verdict' && (
           <Verdict t={t} lang={lang} cur={cur} view={view} check={check} cloud={cloud} ai={ai} start={start} again={() => go('home')} onePager={() => go('onepager')} method={() => go('method')} headingRef={headingRef} />
@@ -245,9 +278,10 @@ type HeadingRef = RefObject<HTMLHeadingElement | null>;
 
 /* ---------- Home ---------- */
 
-function Home({ t, lang, cur, start, headingRef, drop }: { t: Strings; lang: Lang; cur: Currency; start: (c: Check) => void; headingRef: HeadingRef; drop: ReactNode }) {
-  const [tab, setTab] = useState<Check>('cloud');
-  const [boardTab, setBoardTab] = useState<Check>('cloud');
+function Home({ t, lang, cur, start, headingRef, drop }: { t: Strings; lang: Lang; cur: Currency; start: (d: Door) => void; headingRef: HeadingRef; drop: ReactNode }) {
+  const [tab, setTab] = useState<Door>('business');
+  const [boardTab, setBoardTab] = useState<Door>('business');
+  const bizEx = businessExample(cur);
   const cloudBill = convert(EXAMPLE_CLOUD_MUR.bill, 'MUR', cur);
   const cloudEx = evaluateCloud({ bill: cloudBill, cover: EXAMPLE_CLOUD_MUR.cover, traced: EXAMPLE_CLOUD_MUR.traced });
   const hand = convert(EXAMPLE_AI_MUR.hand, 'MUR', cur);
@@ -262,8 +296,9 @@ function Home({ t, lang, cur, start, headingRef, drop }: { t: Strings; lang: Lan
           <h1 id="fd-title" ref={headingRef} tabIndex={-1}>{t.hero.title}</h1>
           <p className="fd-lead">{t.hero.lead}</p>
           <div className="fd-ctas">
-            <button type="button" className="fd-btn fd-primary" onClick={() => start('cloud')}>{t.hero.cloudCta}</button>
-            <button type="button" className="fd-btn fd-primary" onClick={() => start('ai')}>{t.hero.aiCta}</button>
+            <button type="button" className="fd-btn fd-primary" onClick={() => start('business')}>{t.hero.bizCta}</button>
+            <button type="button" className="fd-btn" onClick={() => start('cloud')}>{t.hero.cloudCta}</button>
+            <button type="button" className="fd-btn" onClick={() => start('ai')}>{t.hero.aiCta}</button>
           </div>
           {drop}
           <p className="fd-promise">{t.hero.promise}</p>
@@ -274,7 +309,14 @@ function Home({ t, lang, cur, start, headingRef, drop }: { t: Strings; lang: Lan
         <div className="fd-card fd-example" aria-labelledby="fd-ex-title">
           <h2 id="fd-ex-title">{t.example.title}</h2>
           <Tabs t={t} value={tab} onChange={setTab} label={t.example.title} />
-          {tab === 'cloud' ? (
+          {tab === 'business' ? (
+            <div role="tabpanel" aria-label={t.example.bizTab}>
+              <p className="fd-muted">{t.example.bizCase(m(bizEx.inputs.fixed), m(bizEx.inputs.price), m(bizEx.result.costPerCustomer))}</p>
+              <Badge kind="bad" label={t.biz.state[bizEx.result.state]} />
+              <p className="fd-big">{t.example.bizBig(fmtNumber(bizEx.result.breakEven ?? 0, lang, 0))}</p>
+              <p className="fd-muted">{t.example.bizSub} · {t.biz.months(fmtNumber(bizEx.result.months ?? 0, lang, 0))}</p>
+            </div>
+          ) : tab === 'cloud' ? (
             <div role="tabpanel" aria-label={t.example.cloudTab}>
               <p className="fd-muted">{t.example.cloudCase(m(cloudBill), fmtPct(EXAMPLE_CLOUD_MUR.cover, lang))}</p>
               <Badge kind={cloudEx.verdict === 'clear' ? 'warn' : cloudEx.verdict === 'some' ? 'info' : 'good'} label={t.verdict.cloud[cloudEx.verdict]} />
@@ -297,7 +339,7 @@ function Home({ t, lang, cur, start, headingRef, drop }: { t: Strings; lang: Lan
         <h2 id="fd-board">{t.board.title}</h2>
         <Tabs t={t} value={boardTab} onChange={setBoardTab} label={t.board.title} />
         <ol className="fd-questions" role="tabpanel">
-          {t.board[boardTab].map((q) => <li key={q}>{q}</li>)}
+          {t.board[boardTab === 'business' ? 'biz' : boardTab].map((q) => <li key={q}>{q}</li>)}
         </ol>
       </section>
 
@@ -321,6 +363,7 @@ function Home({ t, lang, cur, start, headingRef, drop }: { t: Strings; lang: Lan
         <h2 id="fd-end">{t.endCta.title}</h2>
         <p>{t.endCta.lead}</p>
         <div className="fd-ctas">
+          <button type="button" className="fd-btn fd-light" onClick={() => start('business')}>{t.hero.bizCta}</button>
           <button type="button" className="fd-btn fd-light" onClick={() => start('cloud')}>{t.hero.cloudCta}</button>
           <button type="button" className="fd-btn fd-light" onClick={() => start('ai')}>{t.hero.aiCta}</button>
         </div>
@@ -329,12 +372,13 @@ function Home({ t, lang, cur, start, headingRef, drop }: { t: Strings; lang: Lan
   );
 }
 
-function Tabs({ t, value, onChange, label }: { t: Strings; value: Check; onChange: (c: Check) => void; label: string }) {
+function Tabs({ t, value, onChange, label }: { t: Strings; value: Door; onChange: (d: Door) => void; label: string }) {
+  const name: Record<Door, string> = { business: t.example.bizTab, cloud: t.example.cloudTab, ai: t.example.aiTab };
   return (
     <div role="tablist" aria-label={label} className="fd-tabs">
-      {(['cloud', 'ai'] as Check[]).map((c) => (
-        <button key={c} type="button" role="tab" aria-selected={value === c} onClick={() => onChange(c)}>
-          {c === 'cloud' ? t.example.cloudTab : t.example.aiTab}
+      {(['business', 'cloud', 'ai'] as Door[]).map((d) => (
+        <button key={d} type="button" role="tab" aria-selected={value === d} onClick={() => onChange(d)}>
+          {name[d]}
         </button>
       ))}
     </div>
@@ -387,15 +431,15 @@ function BillDrop({ t, onFile, onSample, note }: { t: Strings; onFile: (f: File)
 
 /* ---------- Pick ---------- */
 
-function Pick({ t, start, headingRef }: { t: Strings; start: (c: Check) => void; headingRef: HeadingRef }) {
+function Pick({ t, start, headingRef }: { t: Strings; start: (d: Door) => void; headingRef: HeadingRef }) {
   return (
     <section className="fd-section">
       <h1 ref={headingRef} tabIndex={-1}>{t.pick.title}</h1>
       <div className="fd-grid fd-two">
-        {(['cloud', 'ai'] as Check[]).map((c) => (
-          <button key={c} type="button" className="fd-card fd-choice" onClick={() => start(c)}>
-            <strong>{t.pick[c][0]}</strong>
-            <span>{t.pick[c][1]}</span>
+        {(['business', 'cloud', 'ai'] as Door[]).map((d) => (
+          <button key={d} type="button" className={`fd-card fd-choice${d === 'business' ? ' fd-main-door' : ''}`} onClick={() => start(d)}>
+            <strong>{t.pick[d === 'business' ? 'biz' : d][0]}</strong>
+            <span>{t.pick[d === 'business' ? 'biz' : d][1]}</span>
           </button>
         ))}
       </div>
@@ -514,31 +558,9 @@ function AiQuestions({ t, cur, form, setForm, ...rest }: { t: Strings; cur: Curr
 
 /* ---------- Verdict ---------- */
 
-function Badge({ kind, label }: { kind: 'good' | 'info' | 'warn' | 'bad'; label: string }) {
-  const icon = { good: '✓', info: 'i', warn: '!', bad: '✕' }[kind];
-  return (
-    <p className={`fd-badge fd-${kind}`}>
-      <span aria-hidden="true" className="fd-icon">{icon}</span> {label}
-    </p>
-  );
-}
-
 function AiBadge({ t, verdict }: { t: Strings; verdict: AiCheck['result']['verdict'] }) {
   const kind = verdict === 'saves' ? 'good' : verdict === 'marginal' ? 'warn' : 'bad';
   return <Badge kind={kind} label={t.verdict.ai[verdict]} />;
-}
-
-function Chip({ t, e }: { t: Strings; e: Evidence }) {
-  return <span className={`fd-chip fd-chip-${e}`}>{t.evidence[e]}</span>;
-}
-
-function Kpi({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="fd-kpi">
-      <span>{label}</span>
-      <strong>{value}</strong>
-    </div>
-  );
 }
 
 interface VerdictProps {
@@ -728,29 +750,6 @@ function NextSteps({ title, items }: { title: string; items: string[] }) {
   );
 }
 
-function ShareBox({ t, shared }: { t: Strings; shared: Shared }) {
-  const [copied, setCopied] = useState(false);
-  const url = shareUrl(shared);
-  const copy = async () => {
-    try {
-      await navigator.clipboard?.writeText(url);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  };
-  return (
-    <div className="fd-share">
-      <label>
-        <span>{t.verdict.shareLabel}</span>
-        <input readOnly value={url} onFocus={(e) => e.target.select()} />
-      </label>
-      <button type="button" className="fd-btn fd-primary" onClick={copy}>{copied ? t.verdict.copied : t.verdict.copy}</button>
-      <span role="status" className="fd-sr">{copied ? t.verdict.copied : ''}</span>
-    </div>
-  );
-}
-
 /* ---------- One page for the board ---------- */
 
 const STATUS_KIND: Record<CheckStatus, 'good' | 'info' | 'warn' | 'bad' | 'muted'> = {
@@ -884,6 +883,7 @@ function Method({ t, lang, cur, headingRef }: { t: Strings; lang: Lang; cur: Cur
     m(r.monthlySaving.value),
     pay === null ? t.verdict.never : t.verdict.months(fmtNumber(pay, lang, 1)),
   ];
+  const bizEx = businessExample(cur);
   const cloudRows = t.method.cloudSteps({
     bill: m(bill),
     steady: m(cloudEx.steadyUsage),
@@ -907,6 +907,17 @@ function Method({ t, lang, cur, headingRef }: { t: Strings; lang: Lang; cur: Cur
             </div>
           ))}
         </dl>
+      </div>
+
+      <div className="fd-card">
+        <h2>{t.biz.title}</h2>
+        <p className="fd-small">{t.method.example}: {t.example.bizCase(m(bizEx.inputs.fixed), m(bizEx.inputs.price), m(bizEx.result.costPerCustomer))}</p>
+        <ol className="fd-ladder">
+          <li><span>{t.biz.f1}</span><strong>{fmtNumber(bizEx.result.breakEven ?? 0, lang, 0)}</strong><span><Chip t={t} e="input" /></span></li>
+          <li><span>{t.biz.f2}</span><strong>{t.biz.months(fmtNumber(bizEx.result.months ?? 0, lang, 0))}</strong><span><Chip t={t} e="input" /></span></li>
+          <li><span>{t.biz.f3}</span><strong>{m(bizEx.result.cash ?? 0)}</strong><span><Chip t={t} e="input" /></span></li>
+        </ol>
+        <p className="fd-small">{t.biz.like}</p>
       </div>
 
       <div className="fd-card">
