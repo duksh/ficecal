@@ -1,0 +1,629 @@
+{
+ "generated": "2026-12-20",
+ "providers": [
+  {
+   "name": "AWS",
+   "focusVersion": "v1.2",
+   "status": "GA (Data Exports, S3)",
+   "nullColumns": [],
+   "tokenDetailInSkuPriceDetails": false,
+   "otherDatasets": [],
+   "tokenomics": {
+    "tokenUsageInBill": null,
+    "directionSplit": null,
+    "cacheSplit": null,
+    "modelId": null,
+    "requesterIdentity": false
+   },
+   "notes": [
+    "Export \"FOCUS 1.2 with AWS columns\" (x_Discounts, x_Operation, x_ServiceCode); FOCUS 1.0 export also offered.",
+    "AWS's conformance-gap list could not be located from the docs, so no null columns are simulated: AWS is a best case."
+   ],
+   "sources": [
+    {
+     "title": "FOCUS for AI readiness tracker (data checked 2026-10-20)",
+     "url": "https://thetokenledger.com/focus-for-ai",
+     "date": "2026-10-20"
+    },
+    {
+     "title": "FOCUS 1.2 with AWS columns (table dictionary)",
+     "url": "https://docs.aws.amazon.com/cur/latest/userguide/table-dictionary-focus-1-2-aws.html",
+     "date": "n/a"
+    },
+    {
+     "title": "Get started with FOCUS from AWS",
+     "url": "https://focus.finops.org/get-started/aws/",
+     "date": "n/a"
+    }
+   ]
+  },
+  {
+   "name": "Microsoft Azure",
+   "focusVersion": "v1.2",
+   "status": "Preview dataset (Cost Management exports); 1.4 announced",
+   "nullColumns": [
+    "AvailabilityZone",
+    "CapacityReservationId",
+    "CapacityReservationStatus",
+    "CommitmentDiscountQuantity",
+    "CommitmentDiscountStatus",
+    "CommitmentDiscountUnit",
+    "SkuPriceDetails"
+   ],
+   "tokenDetailInSkuPriceDetails": false,
+   "otherDatasets": [],
+   "tokenomics": {
+    "tokenUsageInBill": null,
+    "directionSplit": null,
+    "cacheSplit": null,
+    "modelId": false,
+    "requesterIdentity": false
+   },
+   "notes": [
+    "Microsoft's own conformance summary scores the 1.2-preview dataset at 94 % (last updated 2026-02-11).",
+    "FOCUS 1.4 support announced at FinOps X 2026 (per tracker).",
+    "SkuPriceDetails null; x_SkuDetails JSON to be \"removed when SkuPriceDetails is ready\"."
+   ],
+   "sources": [
+    {
+     "title": "FOCUS conformance summary (last updated 2026-02-11)",
+     "url": "https://learn.microsoft.com/en-us/cloud-computing/finops/focus/conformance-summary",
+     "date": "2026-02-11"
+    },
+    {
+     "title": "Cost and usage details (FOCUS) dataset schema, version 1.2-preview",
+     "url": "https://learn.microsoft.com/en-us/azure/cost-management-billing/dataset-schema/cost-usage-details-focus",
+     "date": "2025-10-09"
+    },
+    {
+     "title": "FOCUS 1.2 in Microsoft Cost Management (posted 2025-06-17, modified 2025-07-06)",
+     "url": "https://techcommunity.microsoft.com/blog/finopsblog/focus-1-2-in-microsoft-cost-management-unified-multi-cloud-multi-currency-report/4423852",
+     "date": "2025-07-06"
+    },
+    {
+     "title": "FOCUS for AI readiness tracker",
+     "url": "https://thetokenledger.com/focus-for-ai",
+     "date": "2026-10-20"
+    }
+   ]
+  },
+  {
+   "name": "Google Cloud",
+   "focusVersion": "v1.2",
+   "status": "Preview (BigQuery FOCUS export, Pre-GA terms)",
+   "nullColumns": [
+    "BillingAccountName",
+    "ChargeFrequency",
+    "InvoiceIssuerName",
+    "ResourceType",
+    "ServiceCategory",
+    "Tags",
+    "CapacityReservationId",
+    "CapacityReservationStatus",
+    "CommitmentDiscountQuantity",
+    "CommitmentDiscountUnit",
+    "ServiceSubcategory",
+    "SkuMeter",
+    "SkuPriceDetails",
+    "SubAccountType",
+    "InvoiceId"
+   ],
+   "tokenDetailInSkuPriceDetails": false,
+   "otherDatasets": [],
+   "tokenomics": {
+    "tokenUsageInBill": null,
+    "directionSplit": null,
+    "cacheSplit": null,
+    "modelId": null,
+    "requesterIdentity": false
+   },
+   "notes": [
+    "ChargeCategory \"Purchase\" and \"Credit\" not supported (per Google's tables).",
+    "Null-column list comes from a tool summary of Google's conformance tables, not verbatim text: lower confidence."
+   ],
+   "sources": [
+    {
+     "title": "FOCUS for AI readiness tracker",
+     "url": "https://thetokenledger.com/focus-for-ai",
+     "date": "2026-10-20"
+    },
+    {
+     "title": "FOCUS export to BigQuery (Preview)",
+     "url": "https://docs.cloud.google.com/billing/docs/how-to/export-data-bigquery-tables/focus-export",
+     "date": "2026-12-10"
+    },
+    {
+     "title": "Get started with FOCUS from Google Cloud",
+     "url": "https://focus.finops.org/get-started/google-cloud/",
+     "date": "n/a"
+    }
+   ]
+  },
+  {
+   "name": "Alibaba Cloud",
+   "focusVersion": "v1.0",
+   "status": "Invitation-only preview (OSS bucket, CSV)",
+   "nullColumns": [
+    "CommitmentDiscountStatus",
+    "ChargeDescription",
+    "ConsumedQuantity",
+    "ConsumedUnit",
+    "ContractedCost",
+    "ContractedUnitPrice",
+    "SkuId",
+    "SkuPriceId",
+    "PricingQuantity"
+   ],
+   "tokenDetailInSkuPriceDetails": false,
+   "otherDatasets": [],
+   "tokenomics": {
+    "tokenUsageInBill": false,
+    "directionSplit": false,
+    "cacheSplit": false,
+    "modelId": false,
+    "requesterIdentity": false
+   },
+   "notes": [
+    "\"Cannot be used for reconciliation\" (provider).",
+    "CommitmentDiscountStatus does not say Used or Unused on covered usage.",
+    "ConsumedQuantity is always null, so no token counts at all."
+   ],
+   "sources": [
+    {
+     "title": "Export Alibaba Cloud FOCUS 1.0 (preview) (last updated 2026-10-10)",
+     "url": "https://www.alibabacloud.com/help/en/user-center/exporting-alibaba-cloud-focus1-0-preview",
+     "date": "2026-10-10"
+    },
+    {
+     "title": "Field differences of Alibaba Cloud FOCUS 1.0 (preview) (last updated 2026-04-09)",
+     "url": "https://www.alibabacloud.com/help/en/user-center/field-differences-of-alibaba-cloud-focus-1-0-preview",
+     "date": "2026-04-09"
+    }
+   ]
+  },
+  {
+   "name": "OVHcloud",
+   "focusVersion": "v1.3",
+   "status": "Cost Center bucket export (API; beta Dec 2026)",
+   "nullColumns": [],
+   "tokenDetailInSkuPriceDetails": false,
+   "otherDatasets": [],
+   "tokenomics": {
+    "tokenUsageInBill": null,
+    "directionSplit": null,
+    "cacheSplit": null,
+    "modelId": null,
+    "requesterIdentity": false
+   },
+   "notes": [
+    "FOCUS 1.3 CSV to an S3-compatible bucket, daily or hourly, month to date.",
+    "focus.finops.org still lists v1.0 (out of date).",
+    "No conformance gap list published."
+   ],
+   "sources": [
+    {
+     "title": "Exporting billing data to a bucket (last updated 2026-11-17)",
+     "url": "https://docs.ovhcloud.com/en/guides/manage-and-operate/cost-center/export-billing-data-to-bucket",
+     "date": "2026-11-17"
+    },
+    {
+     "title": "OVHcloud Labs: FOCUS-compliant data for Public Cloud",
+     "url": "https://labs.ovhcloud.com/en/finops-focus/",
+     "date": "2025-09-09"
+    }
+   ]
+  },
+  {
+   "name": "Scaleway",
+   "focusVersion": "none",
+   "status": "No FOCUS export (FinOps API v2beta1, raw charges)",
+   "nullColumns": [],
+   "tokenDetailInSkuPriceDetails": false,
+   "otherDatasets": [],
+   "tokenomics": {
+    "tokenUsageInBill": null,
+    "directionSplit": null,
+    "cacheSplit": null,
+    "modelId": null,
+    "requesterIdentity": false
+   },
+   "notes": [
+    "FinOps API returns raw consumption; \"might show slight differences\" from billing data (provider)."
+   ],
+   "sources": [
+    {
+     "title": "Billing - FinOps API (v2beta1)",
+     "url": "https://www.scaleway.com/en/developers/api/billing_finops",
+     "date": "n/a"
+    }
+   ]
+  }
+ ],
+ "results": [
+  {
+   "provider": "AWS",
+   "focusVersion": "v1.2",
+   "status": "GA (Data Exports, S3)",
+   "loadable": true,
+   "columns": 57,
+   "missingMandatory": [
+    "HostProviderName",
+    "ServiceProviderName"
+   ],
+   "missingConditional": [
+    "AllocatedMethodId",
+    "AllocatedResourceId",
+    "AllocatedResourceName",
+    "AllocatedServiceName",
+    "AllocatedTags",
+    "CommitmentProgramEligibilityDetails",
+    "ContractApplied",
+    "CredentialId",
+    "InvoiceDetailId",
+    "PrincipalId",
+    "RequesterDetails"
+   ],
+   "missingRecommended": [
+    "AllocatedMethodDetails"
+   ],
+   "rules": {
+    "total": 620,
+    "checked": 276,
+    "passed": 273,
+    "mustFailures": 3,
+    "shouldFailures": 0,
+    "missingColumn": 7
+   },
+   "passRate": 0.9891304347826086,
+   "issues": [],
+   "features": {
+    "Spend by service category": true,
+    "List → contracted → effective savings": true,
+    "Commitment used vs unused": true,
+    "Unit price check (needs SkuPriceId, prices, quantities)": true,
+    "Invoice reconciliation (InvoiceId)": true,
+    "Line-level invoice match (InvoiceDetailId, 1.5)": false,
+    "Contract commitment fulfilment (ContractApplied, 1.3+)": false,
+    "Pricing-currency view (credits, 1.2+)": true,
+    "AI token metrics (tokens, cost per 1M)": null,
+    "Cost by model and cache efficiency (1.5 token keys)": false,
+    "Who used it (PrincipalId / RequesterDetails, 1.5)": false,
+    "Carbon per region (RegionId)": true
+   },
+   "tokenomics": {
+    "tokenUsageInBill": null,
+    "directionSplit": null,
+    "cacheSplit": null,
+    "modelId": null,
+    "requesterIdentity": false
+   }
+  },
+  {
+   "provider": "Microsoft Azure",
+   "focusVersion": "v1.2",
+   "status": "Preview dataset (Cost Management exports); 1.4 announced",
+   "loadable": true,
+   "columns": 57,
+   "missingMandatory": [
+    "HostProviderName",
+    "ServiceProviderName"
+   ],
+   "missingConditional": [
+    "AllocatedMethodId",
+    "AllocatedResourceId",
+    "AllocatedResourceName",
+    "AllocatedServiceName",
+    "AllocatedTags",
+    "CommitmentProgramEligibilityDetails",
+    "ContractApplied",
+    "CredentialId",
+    "InvoiceDetailId",
+    "PrincipalId",
+    "RequesterDetails"
+   ],
+   "missingRecommended": [
+    "AllocatedMethodDetails"
+   ],
+   "rules": {
+    "total": 620,
+    "checked": 276,
+    "passed": 272,
+    "mustFailures": 4,
+    "shouldFailures": 0,
+    "missingColumn": 7
+   },
+   "passRate": 0.9855072463768116,
+   "issues": [],
+   "features": {
+    "Spend by service category": true,
+    "List → contracted → effective savings": true,
+    "Commitment used vs unused": false,
+    "Unit price check (needs SkuPriceId, prices, quantities)": true,
+    "Invoice reconciliation (InvoiceId)": true,
+    "Line-level invoice match (InvoiceDetailId, 1.5)": false,
+    "Contract commitment fulfilment (ContractApplied, 1.3+)": false,
+    "Pricing-currency view (credits, 1.2+)": true,
+    "AI token metrics (tokens, cost per 1M)": null,
+    "Cost by model and cache efficiency (1.5 token keys)": false,
+    "Who used it (PrincipalId / RequesterDetails, 1.5)": false,
+    "Carbon per region (RegionId)": true
+   },
+   "tokenomics": {
+    "tokenUsageInBill": null,
+    "directionSplit": null,
+    "cacheSplit": null,
+    "modelId": false,
+    "requesterIdentity": false
+   }
+  },
+  {
+   "provider": "Google Cloud",
+   "focusVersion": "v1.2",
+   "status": "Preview (BigQuery FOCUS export, Pre-GA terms)",
+   "loadable": true,
+   "columns": 57,
+   "missingMandatory": [
+    "HostProviderName",
+    "ServiceProviderName"
+   ],
+   "missingConditional": [
+    "AllocatedMethodId",
+    "AllocatedResourceId",
+    "AllocatedResourceName",
+    "AllocatedServiceName",
+    "AllocatedTags",
+    "CommitmentProgramEligibilityDetails",
+    "ContractApplied",
+    "CredentialId",
+    "InvoiceDetailId",
+    "PrincipalId",
+    "RequesterDetails"
+   ],
+   "missingRecommended": [
+    "AllocatedMethodDetails"
+   ],
+   "rules": {
+    "total": 620,
+    "checked": 276,
+    "passed": 263,
+    "mustFailures": 11,
+    "shouldFailures": 2,
+    "missingColumn": 7
+   },
+   "passRate": 0.9528985507246377,
+   "issues": [
+    "ChargeFrequency: ChargeFrequency must not be empty.",
+    "InvoiceIssuerName: InvoiceIssuerName must not be empty.",
+    "ServiceCategory: ServiceCategory must not be empty.",
+    "ServiceSubcategory: ServiceSubcategory must not be empty."
+   ],
+   "features": {
+    "Spend by service category": false,
+    "List → contracted → effective savings": true,
+    "Commitment used vs unused": true,
+    "Unit price check (needs SkuPriceId, prices, quantities)": true,
+    "Invoice reconciliation (InvoiceId)": false,
+    "Line-level invoice match (InvoiceDetailId, 1.5)": false,
+    "Contract commitment fulfilment (ContractApplied, 1.3+)": false,
+    "Pricing-currency view (credits, 1.2+)": true,
+    "AI token metrics (tokens, cost per 1M)": false,
+    "Cost by model and cache efficiency (1.5 token keys)": false,
+    "Who used it (PrincipalId / RequesterDetails, 1.5)": false,
+    "Carbon per region (RegionId)": true
+   },
+   "tokenomics": {
+    "tokenUsageInBill": null,
+    "directionSplit": null,
+    "cacheSplit": null,
+    "modelId": null,
+    "requesterIdentity": false
+   }
+  },
+  {
+   "provider": "Alibaba Cloud",
+   "focusVersion": "v1.0",
+   "status": "Invitation-only preview (OSS bucket, CSV)",
+   "loadable": true,
+   "columns": 43,
+   "missingMandatory": [
+    "HostProviderName",
+    "ServiceProviderName"
+   ],
+   "missingConditional": [
+    "AllocatedMethodId",
+    "AllocatedResourceId",
+    "AllocatedResourceName",
+    "AllocatedServiceName",
+    "AllocatedTags",
+    "BillingAccountType",
+    "CapacityReservationId",
+    "CapacityReservationStatus",
+    "CommitmentDiscountQuantity",
+    "CommitmentDiscountUnit",
+    "CommitmentProgramEligibilityDetails",
+    "ContractApplied",
+    "CredentialId",
+    "InvoiceDetailId",
+    "InvoiceId",
+    "PricingCurrency",
+    "PricingCurrencyContractedUnitPrice",
+    "PricingCurrencyEffectiveCost",
+    "PricingCurrencyListUnitPrice",
+    "PrincipalId",
+    "RequesterDetails",
+    "SkuMeter",
+    "SkuPriceDetails",
+    "SubAccountType"
+   ],
+   "missingRecommended": [
+    "AllocatedMethodDetails",
+    "ServiceSubcategory"
+   ],
+   "rules": {
+    "total": 620,
+    "checked": 202,
+    "passed": 189,
+    "mustFailures": 11,
+    "shouldFailures": 2,
+    "missingColumn": 29
+   },
+   "passRate": 0.9356435643564357,
+   "issues": [
+    "ContractedCost: ContractedCost must not be empty."
+   ],
+   "features": {
+    "Spend by service category": true,
+    "List → contracted → effective savings": false,
+    "Commitment used vs unused": false,
+    "Unit price check (needs SkuPriceId, prices, quantities)": false,
+    "Invoice reconciliation (InvoiceId)": false,
+    "Line-level invoice match (InvoiceDetailId, 1.5)": false,
+    "Contract commitment fulfilment (ContractApplied, 1.3+)": false,
+    "Pricing-currency view (credits, 1.2+)": false,
+    "AI token metrics (tokens, cost per 1M)": false,
+    "Cost by model and cache efficiency (1.5 token keys)": false,
+    "Who used it (PrincipalId / RequesterDetails, 1.5)": false,
+    "Carbon per region (RegionId)": true
+   },
+   "tokenomics": {
+    "tokenUsageInBill": false,
+    "directionSplit": false,
+    "cacheSplit": false,
+    "modelId": false,
+    "requesterIdentity": false
+   }
+  },
+  {
+   "provider": "OVHcloud",
+   "focusVersion": "v1.3",
+   "status": "Cost Center bucket export (API; beta Dec 2026)",
+   "loadable": true,
+   "columns": 65,
+   "missingMandatory": [],
+   "missingConditional": [
+    "AllocatedServiceName",
+    "CommitmentProgramEligibilityDetails",
+    "CredentialId",
+    "InvoiceDetailId",
+    "PrincipalId",
+    "RequesterDetails"
+   ],
+   "missingRecommended": [],
+   "rules": {
+    "total": 620,
+    "checked": 304,
+    "passed": 302,
+    "mustFailures": 2,
+    "shouldFailures": 0,
+    "missingColumn": 6
+   },
+   "passRate": 0.993421052631579,
+   "issues": [],
+   "features": {
+    "Spend by service category": true,
+    "List → contracted → effective savings": true,
+    "Commitment used vs unused": true,
+    "Unit price check (needs SkuPriceId, prices, quantities)": true,
+    "Invoice reconciliation (InvoiceId)": true,
+    "Line-level invoice match (InvoiceDetailId, 1.5)": false,
+    "Contract commitment fulfilment (ContractApplied, 1.3+)": true,
+    "Pricing-currency view (credits, 1.2+)": true,
+    "AI token metrics (tokens, cost per 1M)": null,
+    "Cost by model and cache efficiency (1.5 token keys)": false,
+    "Who used it (PrincipalId / RequesterDetails, 1.5)": false,
+    "Carbon per region (RegionId)": true
+   },
+   "tokenomics": {
+    "tokenUsageInBill": null,
+    "directionSplit": null,
+    "cacheSplit": null,
+    "modelId": null,
+    "requesterIdentity": false
+   }
+  },
+  {
+   "provider": "Scaleway",
+   "focusVersion": "none",
+   "status": "No FOCUS export (FinOps API v2beta1, raw charges)",
+   "loadable": false,
+   "columns": 0,
+   "missingMandatory": [],
+   "missingConditional": [],
+   "missingRecommended": [],
+   "rules": {
+    "total": 0,
+    "checked": 0,
+    "passed": 0,
+    "mustFailures": 0,
+    "shouldFailures": 0,
+    "missingColumn": 0
+   },
+   "passRate": null,
+   "issues": [
+    "No FOCUS export: FiceCal cannot read the native billing data without a conversion step."
+   ],
+   "features": {
+    "Spend by service category": false,
+    "List → contracted → effective savings": false,
+    "Commitment used vs unused": false,
+    "Unit price check (needs SkuPriceId, prices, quantities)": false,
+    "Invoice reconciliation (InvoiceId)": false,
+    "Line-level invoice match (InvoiceDetailId, 1.5)": false,
+    "Contract commitment fulfilment (ContractApplied, 1.3+)": false,
+    "Pricing-currency view (credits, 1.2+)": false,
+    "AI token metrics (tokens, cost per 1M)": false,
+    "Cost by model and cache efficiency (1.5 token keys)": false,
+    "Who used it (PrincipalId / RequesterDetails, 1.5)": false,
+    "Carbon per region (RegionId)": false
+   },
+   "tokenomics": {
+    "tokenUsageInBill": null,
+    "directionSplit": null,
+    "cacheSplit": null,
+    "modelId": null,
+    "requesterIdentity": false
+   }
+  },
+  {
+   "provider": "Full FOCUS 1.5",
+   "focusVersion": "v1.5",
+   "status": "what-if reference",
+   "loadable": true,
+   "columns": 69,
+   "missingMandatory": [],
+   "missingConditional": [],
+   "missingRecommended": [],
+   "rules": {
+    "total": 620,
+    "checked": 324,
+    "passed": 324,
+    "mustFailures": 0,
+    "shouldFailures": 0,
+    "missingColumn": 0
+   },
+   "passRate": 1,
+   "issues": [],
+   "features": {
+    "Spend by service category": true,
+    "List → contracted → effective savings": true,
+    "Commitment used vs unused": true,
+    "Unit price check (needs SkuPriceId, prices, quantities)": true,
+    "Invoice reconciliation (InvoiceId)": true,
+    "Line-level invoice match (InvoiceDetailId, 1.5)": true,
+    "Contract commitment fulfilment (ContractApplied, 1.3+)": true,
+    "Pricing-currency view (credits, 1.2+)": true,
+    "AI token metrics (tokens, cost per 1M)": true,
+    "Cost by model and cache efficiency (1.5 token keys)": true,
+    "Who used it (PrincipalId / RequesterDetails, 1.5)": true,
+    "Carbon per region (RegionId)": true
+   },
+   "tokenomics": {
+    "tokenUsageInBill": true,
+    "directionSplit": true,
+    "cacheSplit": true,
+    "modelId": true,
+    "requesterIdentity": true
+   }
+  }
+ ]
+}
