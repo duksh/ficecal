@@ -1,0 +1,5 @@
+{
+  "extends": "../packages/engine/tsconfig.json",
+  "compilerOptions": { "noEmit": true, "resolveJsonModule": true, "types": ["node"], "lib": ["ES2023", "DOM"] },
+  "include": ["scale/**/*.ts"]
+}

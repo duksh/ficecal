@@ -1,0 +1,6 @@
+     1000 rows      0.7 MB text     0.06 s    17,908 rows/s  heap kept     1.6 MB  token rows 384  prices 144  invoices 593  periods 12  issue kinds 0
+    10000 rows      6.7 MB text     0.35 s    28,784 rows/s  heap kept     5.1 MB  token rows 3870  prices 144  invoices 601  periods 12  issue kinds 0
+   100000 rows     66.7 MB text     3.32 s    30,086 rows/s  heap kept    13.8 MB  token rows 38708  prices 144  invoices 601  periods 12  issue kinds 0
+   500000 rows    334.5 MB text    16.54 s    30,224 rows/s  heap kept    50.6 MB  token rows 193548  prices 144  invoices 601  periods 12  issue kinds 0
+  1000000 rows    669.2 MB text    32.65 s    30,630 rows/s  heap kept   101.6 MB  token rows 387096  prices 144  invoices 601  periods 12  issue kinds 0
+wrote simulations/results/focus-load.json
