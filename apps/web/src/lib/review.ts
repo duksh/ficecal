@@ -300,6 +300,11 @@ export const ICVI_KEEP = 0.78;
 /** S-CVI/Ave at or above this is excellent (Yusoff, 2019). */
 export const SCVI_EXCELLENT = 0.9;
 
+/** The FiceCal release(s) the answer files were made with, e.g. " 2.0.0-panel.1" or "s 2.0.0-panel.1, 2.0.0-panel.2". */
+const releases = (rs: ReviewResponse[]) => {
+  const v = [...new Set(rs.map((r) => r.appVersion || 'unknown'))].sort();
+  return v.length === 0 ? ': none' : `${v.length > 1 ? 's' : ''} ${v.join(', ')}`;
+};
 const f2 = (x: number | null) => (x === null ? 'n/a' : x.toFixed(2));
 /** Free text in a Markdown table or list: backslashes first, then pipes, so "\|" cannot end a cell. */
 const md = (s: string) => s.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ').trim();
@@ -315,7 +320,7 @@ export function panelToMarkdown(rs: ReviewResponse[], a: PanelAnalysis = analyse
   const line = (...xs: string[]) => out.push(...xs);
   line(
     '# FiceCal expert panel results (Activity 3)', '',
-    `Instrument ${INSTRUMENT_ID} v${INSTRUMENT_VERSION}. ${a.n} expert${a.n === 1 ? '' : 's'}: ${Object.entries(a.disciplines).map(([k, v]) => `${k} ${v}`).join(', ') || 'disciplines not given'}. Generated ${generatedAt.slice(0, 10)}.`, '',
+    `Instrument ${INSTRUMENT_ID} v${INSTRUMENT_VERSION}. ${a.n} expert${a.n === 1 ? '' : 's'}: ${Object.entries(a.disciplines).map(([k, v]) => `${k} ${v}`).join(', ') || 'disciplines not given'}. FiceCal release${releases(rs)}. Generated ${generatedAt.slice(0, 10)}.`, '',
     `Decision rule: an item is kept when I-CVI ≥ ${ICVI_KEEP} (Yusoff, 2019) and flagged for revision otherwise. κ* is the modified kappa (Almanasreh, Moles & Chen, 2019); S-CVI/Ave ≥ ${SCVI_EXCELLENT} is excellent (Yusoff, 2019). Ratings of "can't judge" are left out of n.`, '',
     '## Table A. Content validity by layer and criterion', '',
     '| Layer | Criterion | n | Agree (3 or 4) | I-CVI | κ* | κ* rating | Decision |',
