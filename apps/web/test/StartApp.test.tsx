@@ -127,6 +127,41 @@ describe('<StartApp /> measured mode', () => {
   });
 });
 
+describe('<StartApp /> one-pager and method', () => {
+  it('the one-pager shows the verdict, board checks and a print button', async () => {
+    window.location.hash = '#/start?check=cloud&bill=2000000&cover=25&traced=65&cur=MUR&lang=en';
+    render(<StartApp />);
+    await userEvent.click(screen.getByRole('button', { name: 'One page for the board' }));
+    expect(screen.getByRole('heading', { level: 1, name: /FiceCal one-page summary: Cloud bill check/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Print or save as PDF' })).toBeTruthy();
+    const checks = screen.getByRole('table');
+    expect(within(checks).getByRole('row', { name: /named owner.*Partly.*65%/ })).toBeTruthy();
+    expect(within(checks).getByRole('row', { name: /not list price.*Does not hold.*25%/ })).toBeTruthy();
+    expect(screen.getByText(/check=cloud&bill=2000000/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Back to the verdict' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Your verdict' })).toBeTruthy();
+  });
+
+  it('How we calculate walks through the cloud example with the engine’s numbers, in the chosen currency', async () => {
+    render(<StartApp />);
+    await userEvent.click(screen.getByRole('button', { name: 'How we calculate' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'How we calculate' })).toBeTruthy();
+    expect(screen.getByText('Rs 184,800')).toBeTruthy();
+    expect(screen.getByText('Rs 50.00 → Rs 45.38')).toBeTruthy();
+    await userEvent.selectOptions(screen.getByLabelText('Currency'), 'EUR');
+    expect(screen.queryByText('Rs 184,800')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Open an issue' }).getAttribute('href')).toBe('https://github.com/duksh/ficecal/issues');
+  });
+
+  it('the one-pager works in French for the AI check', async () => {
+    window.location.hash = '#/start?check=ai&task=support&volume=20000&hand=95&cur=MUR&lang=fr';
+    render(<StartApp />);
+    await userEvent.click(screen.getByRole('button', { name: 'Une page pour le conseil' }));
+    expect(screen.getByRole('row', { name: /moins cher que la tâche.*Vérifié/ })).toBeTruthy();
+    expect(screen.getByRole('row', { name: /fréquence l’IA réussit.*Non mesuré/ })).toBeTruthy();
+  });
+});
+
 describe('<App /> routing', () => {
   it('#/start renders the front door without the panel menu', () => {
     window.location.hash = '#/start';
