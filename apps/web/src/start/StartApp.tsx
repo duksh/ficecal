@@ -1,0 +1,633 @@
+/**
+ * #/start — the executive front door.
+ *
+ * A standalone page with its own header, footer and styles (all under .fd),
+ * so the panel screens, the shared header and the Home page are untouched
+ * while the FiceCal 2.0.0-panel.1 freeze runs. Not linked from the main menu.
+ */
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { FICECAL_RELEASE } from '../lib/release';
+import { STRINGS, type Strings } from './strings';
+import { CURRENCIES, FX_AS_OF, PER_USD, convert, fmtMoney, fmtNumber, fmtPct, type Currency, type Lang } from './money';
+import { evaluateCloud, type CloudInputs, type CloudResult, type Evidence } from './cloudCheck';
+import { evaluateAi, PRESETS, TASKS, type AiCheck, type TaskKind } from './aiCheck';
+import { fromQuery, queryFromHash, shareUrl, type Shared } from './share';
+import './start.css';
+
+type Screen = 'home' | 'pick' | 'cloud' | 'ai' | 'verdict' | 'about';
+type Check = 'cloud' | 'ai';
+type View = 'board' | 'expert';
+
+interface CloudForm { bill: string; cover: string; traced: string; customers: string }
+interface AiForm { task: TaskKind; volume: string; hand: string }
+
+const EXAMPLE_CLOUD_MUR = { bill: 2_000_000, cover: 0.25, traced: 0.65 };
+const EXAMPLE_AI_MUR = { task: 'support' as TaskKind, volume: 20_000, hand: 95 };
+
+const CLOUD_COLUMNS = ['BilledCost', 'EffectiveCost', 'ListCost', 'PricingCategory', 'CommitmentDiscountStatus', 'Tags', 'ChargeCategory', 'ConsumedQuantity'];
+const AI_COLUMNS = ['ServiceCategory', 'ConsumedQuantity', 'ConsumedUnit', 'ListUnitPrice', 'EffectiveCost', 'SkuId'];
+
+const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+const round = (x: number) => String(Math.round(x));
+
+function blankCloud(cur: Currency): CloudForm {
+  return { bill: round(convert(EXAMPLE_CLOUD_MUR.bill, 'MUR', cur)), cover: '25', traced: '65', customers: '' };
+}
+function blankAi(cur: Currency): AiForm {
+  return { task: 'support', volume: String(EXAMPLE_AI_MUR.volume), hand: String(Math.round(convert(EXAMPLE_AI_MUR.hand, 'MUR', cur) * 100) / 100) };
+}
+
+export function cloudInputsOf(f: CloudForm): CloudInputs | null {
+  const bill = num(f.bill);
+  const cover = num(f.cover) / 100;
+  const traced = num(f.traced) / 100;
+  const customers = f.customers.trim() === '' ? undefined : num(f.customers);
+  if (!(bill > 0) || !(cover >= 0 && cover <= 1) || !(traced >= 0 && traced <= 1)) return null;
+  if (customers !== undefined && !(customers > 0)) return null;
+  return { bill, cover, traced, ...(customers ? { customers } : {}) };
+}
+
+function readShared(): Shared | null {
+  if (typeof window === 'undefined') return null;
+  return fromQuery(queryFromHash(window.location.hash));
+}
+
+export function StartApp() {
+  const shared = useMemo(readShared, []);
+  const [lang, setLang] = useState<Lang>(shared?.lang ?? 'en');
+  const [cur, setCur] = useState<Currency>(shared?.cur ?? 'MUR');
+  const [view, setView] = useState<View>('board');
+  const [screen, setScreen] = useState<Screen>(shared ? 'verdict' : 'home');
+  const [check, setCheck] = useState<Check>(shared?.check ?? 'cloud');
+  const [step, setStep] = useState(0);
+  const [cloud, setCloud] = useState<CloudForm>(() =>
+    shared?.check === 'cloud'
+      ? {
+          bill: String(shared.cloud.bill),
+          cover: String(Math.round(shared.cloud.cover * 1000) / 10),
+          traced: String(Math.round(shared.cloud.traced * 1000) / 10),
+          customers: shared.cloud.customers ? String(shared.cloud.customers) : '',
+        }
+      : blankCloud(shared?.cur ?? 'MUR'),
+  );
+  const [ai, setAi] = useState<AiForm>(() =>
+    shared?.check === 'ai' ? { task: shared.task, volume: String(shared.volume), hand: String(shared.hand) } : blankAi(shared?.cur ?? 'MUR'),
+  );
+  const t = STRINGS[lang];
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  const go = (s: Screen) => {
+    setScreen(s);
+    requestAnimationFrame(() => headingRef.current?.focus());
+  };
+  const start = (c: Check) => {
+    setCheck(c);
+    setStep(0);
+    go(c);
+  };
+
+  /** Switching currency converts the money answers, so the verdict keeps its meaning. */
+  const changeCurrency = (next: Currency) => {
+    const conv = (s: string, digits = 0) => {
+      const v = num(s);
+      if (!Number.isFinite(v)) return s;
+      const f = 10 ** digits;
+      return String(Math.round(convert(v, cur, next) * f) / f);
+    };
+    setCloud((c) => ({ ...c, bill: conv(c.bill) }));
+    setAi((a) => ({ ...a, hand: conv(a.hand, 2) }));
+    setCur(next);
+  };
+
+  return (
+    <div className="fd" data-view={view}>
+      <a className="fd-skip" href="#main">{t.skip}</a>
+      <header className="fd-head">
+        <button type="button" className="fd-brand" onClick={() => go('home')}>
+          FiceCal
+        </button>
+        <nav aria-label={t.nav.quick} className="fd-nav">
+          <button type="button" onClick={() => go('pick')}>{t.nav.quick}</button>
+          <button type="button" onClick={() => go('about')}>{t.nav.about}</button>
+          <a href="#/home">{t.nav.toolkit}</a>
+        </nav>
+        <div className="fd-prefs">
+          <fieldset className="fd-toggle">
+            <legend>{t.nav.view}</legend>
+            {(['board', 'expert'] as View[]).map((v) => (
+              <label key={v}>
+                <input type="radio" name="fd-view" value={v} checked={view === v} onChange={() => setView(v)} />
+                {t.nav[v]}
+              </label>
+            ))}
+          </fieldset>
+          <label>
+            <span className="fd-sr">{t.nav.language}</span>
+            <select aria-label={t.nav.language} value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
+              <option value="en">English</option>
+              <option value="fr">Français</option>
+            </select>
+          </label>
+          <label>
+            <span className="fd-sr">{t.nav.currency}</span>
+            <select aria-label={t.nav.currency} value={cur} onChange={(e) => changeCurrency(e.target.value as Currency)}>
+              {CURRENCIES.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </header>
+
+      <main id="main" tabIndex={-1} className="fd-main">
+        {screen === 'home' && <Home t={t} lang={lang} cur={cur} start={start} headingRef={headingRef} />}
+        {screen === 'pick' && <Pick t={t} start={start} headingRef={headingRef} />}
+        {screen === 'cloud' && (
+          <CloudQuestions t={t} cur={cur} form={cloud} setForm={setCloud} step={step} setStep={setStep} done={() => go('verdict')} back={() => go('pick')} headingRef={headingRef} />
+        )}
+        {screen === 'ai' && (
+          <AiQuestions t={t} cur={cur} form={ai} setForm={setAi} step={step} setStep={setStep} done={() => go('verdict')} back={() => go('pick')} headingRef={headingRef} />
+        )}
+        {screen === 'verdict' && (
+          <Verdict t={t} lang={lang} cur={cur} view={view} check={check} cloud={cloud} ai={ai} start={start} again={() => go('home')} headingRef={headingRef} />
+        )}
+        {screen === 'about' && <About t={t} headingRef={headingRef} />}
+      </main>
+
+      <footer className="fd-foot">
+        <p>
+          <strong>{t.foot.free}</strong> {t.foot.decision}
+        </p>
+        <p>
+          FiceCal {FICECAL_RELEASE} · {t.foot.source}: <a href="https://github.com/duksh/ficecal">github.com/duksh/ficecal</a>
+        </p>
+      </footer>
+    </div>
+  );
+}
+
+type HeadingRef = RefObject<HTMLHeadingElement | null>;
+
+/* ---------- Home ---------- */
+
+function Home({ t, lang, cur, start, headingRef }: { t: Strings; lang: Lang; cur: Currency; start: (c: Check) => void; headingRef: HeadingRef }) {
+  const [tab, setTab] = useState<Check>('cloud');
+  const [boardTab, setBoardTab] = useState<Check>('cloud');
+  const cloudBill = convert(EXAMPLE_CLOUD_MUR.bill, 'MUR', cur);
+  const cloudEx = evaluateCloud({ bill: cloudBill, cover: EXAMPLE_CLOUD_MUR.cover, traced: EXAMPLE_CLOUD_MUR.traced });
+  const hand = convert(EXAMPLE_AI_MUR.hand, 'MUR', cur);
+  const aiEx = evaluateAi({ task: 'support', tasksPerMonth: EXAMPLE_AI_MUR.volume, humanCostPerTask: hand, currency: cur });
+  const m = (v: number) => fmtMoney(v, cur, lang);
+
+  return (
+    <>
+      <section className="fd-hero" aria-labelledby="fd-title">
+        <div>
+          <p className="fd-kicker">{t.hero.kicker}</p>
+          <h1 id="fd-title" ref={headingRef} tabIndex={-1}>{t.hero.title}</h1>
+          <p className="fd-lead">{t.hero.lead}</p>
+          <div className="fd-ctas">
+            <button type="button" className="fd-btn fd-primary" onClick={() => start('cloud')}>{t.hero.cloudCta}</button>
+            <button type="button" className="fd-btn fd-primary" onClick={() => start('ai')}>{t.hero.aiCta}</button>
+          </div>
+          <p className="fd-promise">{t.hero.promise}</p>
+          <ul className="fd-reassure">
+            {t.hero.reassure.map((r) => <li key={r}>{r}</li>)}
+          </ul>
+        </div>
+        <div className="fd-card fd-example" aria-labelledby="fd-ex-title">
+          <h2 id="fd-ex-title">{t.example.title}</h2>
+          <Tabs t={t} value={tab} onChange={setTab} label={t.example.title} />
+          {tab === 'cloud' ? (
+            <div role="tabpanel" aria-label={t.example.cloudTab}>
+              <p className="fd-muted">{t.example.cloudCase(m(cloudBill), fmtPct(EXAMPLE_CLOUD_MUR.cover, lang))}</p>
+              <Badge kind={cloudEx.verdict === 'clear' ? 'warn' : cloudEx.verdict === 'some' ? 'info' : 'good'} label={t.verdict.cloud[cloudEx.verdict]} />
+              <p className="fd-big">{m(cloudEx.saving.value)}</p>
+              <p className="fd-muted">{t.verdict.kpi.saving} · {fmtPct(cloudEx.savingShare, lang, 1)}</p>
+            </div>
+          ) : (
+            <div role="tabpanel" aria-label={t.example.aiTab}>
+              <p className="fd-muted">{t.example.aiCase(fmtNumber(EXAMPLE_AI_MUR.volume, lang, 0), m(hand))}</p>
+              <AiBadge t={t} verdict={aiEx.result.verdict} />
+              <p className="fd-big">{m(aiEx.result.monthlySaving.value)}</p>
+              <p className="fd-muted">{t.verdict.kpi.aiSaving}</p>
+            </div>
+          )}
+          <p className="fd-small">{t.example.note}</p>
+        </div>
+      </section>
+
+      <section className="fd-section" aria-labelledby="fd-board">
+        <h2 id="fd-board">{t.board.title}</h2>
+        <Tabs t={t} value={boardTab} onChange={setBoardTab} label={t.board.title} />
+        <ol className="fd-questions" role="tabpanel">
+          {t.board[boardTab].map((q) => <li key={q}>{q}</li>)}
+        </ol>
+      </section>
+
+      <section className="fd-section" aria-labelledby="fd-glass">
+        <h2 id="fd-glass">{t.glass.title}</h2>
+        <p className="fd-lead">{t.glass.lead}</p>
+        <div className="fd-grid">
+          {t.glass.cards.map(([h, p]) => (
+            <div className="fd-card" key={h}>
+              <h3>{h}</h3>
+              <p>{p}</p>
+            </div>
+          ))}
+        </div>
+        <p className="fd-chips" aria-label={t.glass.cards[0]?.[0]}>
+          {(['input', 'assumed', 'cited', 'bill', 'notMeasured'] as Evidence[]).map((e) => <Chip key={e} t={t} e={e} />)}
+        </p>
+      </section>
+
+      <section className="fd-band" aria-labelledby="fd-end">
+        <h2 id="fd-end">{t.endCta.title}</h2>
+        <p>{t.endCta.lead}</p>
+        <div className="fd-ctas">
+          <button type="button" className="fd-btn fd-light" onClick={() => start('cloud')}>{t.hero.cloudCta}</button>
+          <button type="button" className="fd-btn fd-light" onClick={() => start('ai')}>{t.hero.aiCta}</button>
+        </div>
+      </section>
+    </>
+  );
+}
+
+function Tabs({ t, value, onChange, label }: { t: Strings; value: Check; onChange: (c: Check) => void; label: string }) {
+  return (
+    <div role="tablist" aria-label={label} className="fd-tabs">
+      {(['cloud', 'ai'] as Check[]).map((c) => (
+        <button key={c} type="button" role="tab" aria-selected={value === c} onClick={() => onChange(c)}>
+          {c === 'cloud' ? t.example.cloudTab : t.example.aiTab}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ---------- Pick ---------- */
+
+function Pick({ t, start, headingRef }: { t: Strings; start: (c: Check) => void; headingRef: HeadingRef }) {
+  return (
+    <section className="fd-section">
+      <h1 ref={headingRef} tabIndex={-1}>{t.pick.title}</h1>
+      <div className="fd-grid fd-two">
+        {(['cloud', 'ai'] as Check[]).map((c) => (
+          <button key={c} type="button" className="fd-card fd-choice" onClick={() => start(c)}>
+            <strong>{t.pick[c][0]}</strong>
+            <span>{t.pick[c][1]}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Questions ---------- */
+
+interface StepDef {
+  key: string;
+  text: readonly string[];
+  field: ReactNode;
+  valid: boolean;
+}
+
+function Stepper({ t, steps, step, setStep, done, back, headingRef }: { t: Strings; steps: StepDef[]; step: number; setStep: (n: number) => void; done: () => void; back: () => void; headingRef: HeadingRef }) {
+  const s = steps[step]!;
+  const last = step === steps.length - 1;
+  const [tried, setTried] = useState(false);
+  const next = () => {
+    if (!s.valid) return setTried(true);
+    setTried(false);
+    if (last) done();
+    else setStep(step + 1);
+  };
+  return (
+    <section className="fd-section fd-q">
+      <p className="fd-kicker">{t.q.step(step + 1, steps.length)}</p>
+      <progress max={steps.length} value={step + 1} aria-hidden="true" />
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          next();
+        }}
+      >
+        <h1 ref={headingRef} tabIndex={-1}>
+          <label htmlFor={`fd-${s.key}`}>{s.text[0]}</label>
+        </h1>
+        <p className="fd-muted" id={`fd-${s.key}-hint`}>{s.text[1]}</p>
+        {s.field}
+        {tried && !s.valid && <p role="alert" className="fd-error">{t.q.invalid}</p>}
+        <div className="fd-ctas">
+          <button type="button" className="fd-btn" onClick={() => (step === 0 ? back() : setStep(step - 1))}>{t.q.back}</button>
+          <button type="submit" className="fd-btn fd-primary">{last ? t.q.see : t.q.next}</button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+function NumberField({ id, value, onChange, min, max, suffix }: { id: string; value: string; onChange: (v: string) => void; min?: number; max?: number; suffix?: string }) {
+  return (
+    <div className="fd-field">
+      <input id={`fd-${id}`} aria-describedby={`fd-${id}-hint`} type="number" inputMode="decimal" min={min} max={max} value={value} onChange={(e) => onChange(e.target.value)} />
+      {suffix && <span aria-hidden="true">{suffix}</span>}
+    </div>
+  );
+}
+
+function CloudQuestions({ t, cur, form, setForm, ...rest }: { t: Strings; cur: Currency; form: CloudForm; setForm: (f: CloudForm) => void; step: number; setStep: (n: number) => void; done: () => void; back: () => void; headingRef: HeadingRef }) {
+  const set = (k: keyof CloudForm) => (v: string) => setForm({ ...form, [k]: v });
+  const pctOk = (s: string) => num(s) >= 0 && num(s) <= 100;
+  const steps: StepDef[] = [
+    { key: 'bill', text: t.q.bill, field: <NumberField id="bill" value={form.bill} onChange={set('bill')} min={0} suffix={cur} />, valid: num(form.bill) > 0 },
+    { key: 'cover', text: t.q.cover, field: <NumberField id="cover" value={form.cover} onChange={set('cover')} min={0} max={100} suffix="%" />, valid: pctOk(form.cover) },
+    {
+      key: 'traced',
+      text: t.q.traced,
+      field: (
+        <>
+          <NumberField id="traced" value={form.traced} onChange={set('traced')} min={0} max={100} suffix="%" />
+          <label className="fd-optional">
+            <span>{t.q.customers[0]}</span>
+            <small className="fd-muted">{t.q.customers[1]}</small>
+            <input type="number" min={1} value={form.customers} onChange={(e) => set('customers')(e.target.value)} />
+          </label>
+        </>
+      ),
+      valid: pctOk(form.traced) && (form.customers.trim() === '' || num(form.customers) > 0),
+    },
+  ];
+  return <Stepper t={t} steps={steps} {...rest} />;
+}
+
+function AiQuestions({ t, cur, form, setForm, ...rest }: { t: Strings; cur: Currency; form: AiForm; setForm: (f: AiForm) => void; step: number; setStep: (n: number) => void; done: () => void; back: () => void; headingRef: HeadingRef }) {
+  const steps: StepDef[] = [
+    {
+      key: 'task',
+      text: t.q.task,
+      field: (
+        <select id="fd-task" aria-describedby="fd-task-hint" value={form.task} onChange={(e) => setForm({ ...form, task: e.target.value as TaskKind })}>
+          {TASKS.map((k) => <option key={k} value={k}>{t.task[k]}</option>)}
+        </select>
+      ),
+      valid: true,
+    },
+    { key: 'volume', text: t.q.volume, field: <NumberField id="volume" value={form.volume} onChange={(v) => setForm({ ...form, volume: v })} min={1} />, valid: num(form.volume) > 0 },
+    { key: 'hand', text: t.q.hand, field: <NumberField id="hand" value={form.hand} onChange={(v) => setForm({ ...form, hand: v })} min={0} suffix={cur} />, valid: num(form.hand) >= 0 },
+  ];
+  return <Stepper t={t} steps={steps} {...rest} />;
+}
+
+/* ---------- Verdict ---------- */
+
+function Badge({ kind, label }: { kind: 'good' | 'info' | 'warn' | 'bad'; label: string }) {
+  const icon = { good: '✓', info: 'i', warn: '!', bad: '✕' }[kind];
+  return (
+    <p className={`fd-badge fd-${kind}`}>
+      <span aria-hidden="true" className="fd-icon">{icon}</span> {label}
+    </p>
+  );
+}
+
+function AiBadge({ t, verdict }: { t: Strings; verdict: AiCheck['result']['verdict'] }) {
+  const kind = verdict === 'saves' ? 'good' : verdict === 'marginal' ? 'warn' : 'bad';
+  return <Badge kind={kind} label={t.verdict.ai[verdict]} />;
+}
+
+function Chip({ t, e }: { t: Strings; e: Evidence }) {
+  return <span className={`fd-chip fd-chip-${e}`}>{t.evidence[e]}</span>;
+}
+
+function Kpi({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="fd-kpi">
+      <span>{label}</span>
+      <strong>{value}</strong>
+    </div>
+  );
+}
+
+interface VerdictProps {
+  t: Strings;
+  lang: Lang;
+  cur: Currency;
+  view: View;
+  check: Check;
+  cloud: CloudForm;
+  ai: AiForm;
+  start: (c: Check) => void;
+  again: () => void;
+  headingRef: HeadingRef;
+}
+
+function Verdict(p: VerdictProps) {
+  const { t, lang, cur, check } = p;
+  let shared: Shared | null = null;
+  let body: ReactNode = null;
+  if (check === 'cloud') {
+    const inputs = cloudInputsOf(p.cloud);
+    if (inputs) {
+      shared = { check: 'cloud', cloud: inputs, cur, lang };
+      body = <CloudVerdict {...p} inputs={inputs} result={evaluateCloud(inputs)} />;
+    }
+  } else {
+    const volume = num(p.ai.volume);
+    const hand = num(p.ai.hand);
+    if (volume > 0 && hand >= 0) {
+      shared = { check: 'ai', task: p.ai.task, volume, hand, cur, lang };
+      body = <AiVerdict {...p} res={evaluateAi({ task: p.ai.task, tasksPerMonth: volume, humanCostPerTask: hand, currency: cur })} />;
+    }
+  }
+  return (
+    <section className="fd-section fd-verdict">
+      <h1 ref={p.headingRef} tabIndex={-1}>{t.verdict.title}</h1>
+      {body ?? <p role="alert" className="fd-error">{t.q.invalid}</p>}
+      {cur !== 'USD' && check === 'ai' && <p className="fd-small">{t.verdict.fx(fmtNumber(PER_USD[cur], lang, 2), FX_AS_OF)} <Chip t={t} e="assumed" /></p>}
+      {shared && <ShareBox t={t} shared={shared} />}
+      <div className="fd-ctas">
+        <button type="button" className="fd-btn" onClick={() => p.start(check === 'cloud' ? 'ai' : 'cloud')}>{t.verdict.other(check === 'cloud')}</button>
+        <button type="button" className="fd-btn" onClick={p.again}>{t.verdict.again}</button>
+        <a className="fd-btn" href={check === 'cloud' ? '#/focus' : '#/use-case'}>{t.verdict.fullCheck}</a>
+      </div>
+    </section>
+  );
+}
+
+function CloudVerdict({ t, lang, cur, view, inputs, result }: VerdictProps & { inputs: CloudInputs; result: CloudResult }) {
+  const m = (v: number) => fmtMoney(v, cur, lang);
+  const kind = result.verdict === 'clear' ? 'warn' : result.verdict === 'some' ? 'info' : 'good';
+  const steady = result.assumptions.find((a) => a.id === 'steady')!.value!;
+  const target = result.assumptions.find((a) => a.id === 'target')!.value!;
+  const d = result.assumptions.find((a) => a.id === 'discount')!.value!;
+  return (
+    <>
+      <Badge kind={kind} label={t.verdict.cloud[result.verdict]} />
+      <p className="fd-lead">
+        {result.saving.value > 0
+          ? t.verdict.cloudSentence(m(result.saving.value), fmtPct(result.savingShare, lang, 1), m(result.saving.high))
+          : t.verdict.cloudZero}
+      </p>
+      <div className="fd-kpis">
+        <Kpi label={t.verdict.kpi.saving} value={m(result.saving.value)} />
+        <Kpi label={t.verdict.kpi.share} value={fmtPct(result.savingShare, lang, 1)} />
+        <Kpi label={t.verdict.kpi.owners} value={fmtPct(result.untraced, lang)} />
+        {result.perCustomer && <Kpi label={t.verdict.kpi.perCustomer} value={t.verdict.perCustomer(m(result.perCustomer.now), m(result.perCustomer.after))} />}
+      </div>
+      <details className="fd-card fd-how" open={view === 'expert'}>
+        <summary>{t.verdict.how}</summary>
+        <p><code>{t.verdict.cloudFormula}</code></p>
+        <p>
+          <code>
+            {m(inputs.bill)} × {fmtPct(steady, lang)} × ({fmtPct(target, lang)} − {fmtPct(Math.min(inputs.cover, target), lang)}) × {fmtPct(d, lang)} = {m(result.saving.value)}
+          </code>
+        </p>
+        <p className="fd-small"><strong>{t.verdict.changesIf}</strong> {t.verdict.cloudChanges}</p>
+      </details>
+      <Assumptions t={t}>
+        <li><Chip t={t} e="input" /> {t.q.bill[0]} <strong>{m(inputs.bill)}</strong></li>
+        <li><Chip t={t} e="input" /> {t.q.cover[0]} <strong>{fmtPct(inputs.cover, lang)}</strong></li>
+        <li><Chip t={t} e="input" /> {t.q.traced[0]} <strong>{fmtPct(inputs.traced, lang)}</strong></li>
+        {result.assumptions.map((a) => (
+          <li key={a.id}>
+            <Chip t={t} e={a.evidence} /> {t.assumption[a.id]} {a.value !== null && <strong>{fmtPct(a.value, lang)}</strong>}{' '}
+            {a.source && <a href={a.source}>{t.verdict.source}</a>}
+          </li>
+        ))}
+      </Assumptions>
+      {view === 'expert' && <Columns t={t} cols={CLOUD_COLUMNS} />}
+      <NextSteps title={t.verdict.next} items={t.verdict.cloudNext} />
+    </>
+  );
+}
+
+function AiVerdict({ t, lang, cur, view, res }: VerdictProps & { res: AiCheck }) {
+  const { inputs, result } = res;
+  const m = (v: number) => fmtMoney(v, cur, lang);
+  const pay = result.paybackMonths.value;
+  const payText = pay === null ? t.verdict.never : t.verdict.months(fmtNumber(pay, lang, 1));
+  const preset = PRESETS[inputs.useCaseName as TaskKind];
+  return (
+    <>
+      <AiBadge t={t} verdict={result.verdict} />
+      <p className="fd-lead">
+        {result.monthlySaving.value > 0
+          ? t.verdict.aiSentence(m(result.monthlySaving.value), payText)
+          : t.verdict.aiCosts(m(result.blendedCostPerTask.value), m(inputs.humanCostPerTask))}
+      </p>
+      <div className="fd-kpis">
+        <Kpi label={t.verdict.kpi.perTask} value={m(result.blendedCostPerTask.value)} />
+        <Kpi label={t.verdict.kpi.hand} value={m(inputs.humanCostPerTask)} />
+        <Kpi label={t.verdict.kpi.aiSaving} value={m(result.monthlySaving.value)} />
+        <Kpi label={t.verdict.kpi.payback} value={payText} />
+      </div>
+      <details className="fd-card fd-how" open={view === 'expert'}>
+        <summary>{t.verdict.how}</summary>
+        <p><code>{t.verdict.aiFormula}</code></p>
+        <p>
+          <code>
+            {m(result.tokenCostPerTask)} ÷ {fmtPct(inputs.tokenShareOfTCA.value, lang)} = {m(result.tcaPerTask.value)} → {m(result.blendedCostPerTask.value)}
+          </code>
+        </p>
+        <p className="fd-small"><strong>{t.verdict.changesIf}</strong> {t.verdict.aiChanges}</p>
+      </details>
+      <Assumptions t={t}>
+        <li><Chip t={t} e="input" /> {t.q.task[0]} <strong>{t.task[inputs.useCaseName as TaskKind]}</strong></li>
+        <li><Chip t={t} e="input" /> {t.q.volume[0]} <strong>{fmtNumber(inputs.tasksPerMonth, lang, 0)}</strong></li>
+        <li><Chip t={t} e="input" /> {t.q.hand[0]} <strong>{m(inputs.humanCostPerTask)}</strong></li>
+        <li><Chip t={t} e="assumed" /> {t.aiAssume.preset} <strong>{preset.callsPerTask} × {fmtNumber(preset.tokensPerCall.inputUncached + preset.tokensPerCall.cacheRead + preset.tokensPerCall.output + preset.tokensPerCall.reasoning, lang, 0)}</strong></li>
+        <li><Chip t={t} e="assumed" /> {t.aiAssume.success} <strong>{fmtPct(inputs.successRate, lang)}</strong></li>
+        <li><Chip t={t} e="assumed" /> {t.aiAssume.share} <strong>{fmtPct(inputs.tokenShareOfTCA.value, lang)} ({fmtPct(inputs.tokenShareOfTCA.low, lang)}–{fmtPct(inputs.tokenShareOfTCA.high, lang)})</strong></li>
+        <li><Chip t={t} e="assumed" /> {t.aiAssume.prices} <strong>US$ {inputs.pricesUsd.inputPerM} / {inputs.pricesUsd.outputPerM}</strong></li>
+        <li><Chip t={t} e="assumed" /> {t.aiAssume.setup} <strong>{m(inputs.setupCost)}</strong></li>
+      </Assumptions>
+      {view === 'expert' && <Columns t={t} cols={AI_COLUMNS} />}
+      <NextSteps title={t.verdict.next} items={t.verdict.aiNext} />
+    </>
+  );
+}
+
+function Assumptions({ t, children }: { t: Strings; children: ReactNode }) {
+  return (
+    <div className="fd-card">
+      <h2>{t.verdict.assumptions}</h2>
+      <ul className="fd-assume">{children}</ul>
+    </div>
+  );
+}
+
+function Columns({ t, cols }: { t: Strings; cols: string[] }) {
+  return (
+    <div className="fd-card fd-expert">
+      <h2>{t.verdict.expertTitle}</h2>
+      <p>{cols.map((c) => <code key={c}>{c}</code>)}</p>
+    </div>
+  );
+}
+
+function NextSteps({ title, items }: { title: string; items: string[] }) {
+  return (
+    <div className="fd-card">
+      <h2>{title}</h2>
+      <ol>{items.map((i) => <li key={i}>{i}</li>)}</ol>
+    </div>
+  );
+}
+
+function ShareBox({ t, shared }: { t: Strings; shared: Shared }) {
+  const [copied, setCopied] = useState(false);
+  const url = shareUrl(shared);
+  const copy = async () => {
+    try {
+      await navigator.clipboard?.writeText(url);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+  return (
+    <div className="fd-share">
+      <label>
+        <span>{t.verdict.shareLabel}</span>
+        <input readOnly value={url} onFocus={(e) => e.target.select()} />
+      </label>
+      <button type="button" className="fd-btn fd-primary" onClick={copy}>{copied ? t.verdict.copied : t.verdict.copy}</button>
+      <span role="status" className="fd-sr">{copied ? t.verdict.copied : ''}</span>
+    </div>
+  );
+}
+
+/* ---------- About ---------- */
+
+function About({ t, headingRef }: { t: Strings; headingRef: HeadingRef }) {
+  return (
+    <section className="fd-section">
+      <h1 ref={headingRef} tabIndex={-1}>{t.about.title}</h1>
+      <p className="fd-lead">{t.about.lead}</p>
+      <ol className="fd-grid fd-steps">
+        {t.about.how.map(([h, p]) => (
+          <li className="fd-card" key={h}>
+            <h2>{h}</h2>
+            <p>{p}</p>
+          </li>
+        ))}
+      </ol>
+      <div className="fd-card">
+        <h2>{t.about.who[0]}</h2>
+        <p>{t.about.who[1]}</p>
+      </div>
+      <h2>FAQ</h2>
+      {t.about.faq.map(([q, a]) => (
+        <details className="fd-card" key={q}>
+          <summary>{q}</summary>
+          <p>{a}</p>
+        </details>
+      ))}
+    </section>
+  );
+}
