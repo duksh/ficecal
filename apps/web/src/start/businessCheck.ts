@@ -36,8 +36,12 @@ export interface BusinessInputs {
   ai: number;
   /** Optional: customers today. Needed for "when" and "how much cash". */
   customers?: number;
-  /** Optional: monthly customer growth as a share (0.08 = 8%). */
+  /** Optional: net monthly customer growth as a share (0.08 = 8%), after customers who leave. */
   growth?: number;
+  /** Optional: share of customers who leave each month (0.03 = 3%). Used for lifetime value. */
+  churn?: number;
+  /** Optional: what it costs to win one new customer (marketing, sales). */
+  cac?: number;
 }
 
 export type BusinessState = 'profit' | 'even' | 'loss' | 'never';
@@ -74,6 +78,8 @@ function validate(i: BusinessInputs) {
   for (const k of ['fixed', 'price', 'other', 'cloud', 'ai'] as const) if (!(i[k] >= 0)) bad.push(k);
   if (i.customers !== undefined && !(i.customers >= 0)) bad.push('customers');
   if (i.growth !== undefined && !(i.growth >= 0 && i.growth <= 1)) bad.push('growth');
+  if (i.churn !== undefined && !(i.churn >= 0 && i.churn <= 1)) bad.push('churn');
+  if (i.cac !== undefined && !(i.cac >= 0)) bad.push('cac');
   if (bad.length) throw new BusinessInputError(bad);
 }
 
@@ -178,4 +184,87 @@ export function applyWhatIfs(i: BusinessInputs, w: WhatIfs, cur: Currency): { in
     setup += a.setup;
   }
   return { inputs: next, setup };
+}
+
+/* ---------- Is each customer worth winning? (lifetime value against acquisition cost) ---------- */
+
+/**
+ * Rules of thumb used across subscription businesses (Assumed, not a standard):
+ * lifetime value at least 3 times the cost of winning the customer, and that cost paid back within 12 months.
+ */
+export const LTV_CAC_TARGET = 3;
+export const PAYBACK_TARGET_MONTHS = 12;
+
+export interface CustomerValue {
+  /** Margin per customer per month: price − cost per customer. */
+  margin: number;
+  /** Average months a customer stays = 1 ÷ churn; null with no churn given or churn 0. */
+  lifetimeMonths: number | null;
+  /** Lifetime value = margin × lifetime months; null when lifetime is unknown. */
+  ltv: number | null;
+  /** LTV ÷ CAC; null without both. */
+  ratio: number | null;
+  /** Months of margin to pay back CAC; null when CAC unknown or margin ≤ 0. */
+  paybackMonths: number | null;
+  verdict: 'healthy' | 'thin' | 'losing' | 'unknown';
+}
+
+/**
+ * Example: margin 600 a month, churn 3% → a customer stays 33.3 months on average,
+ * LTV = 600 × 33.3 = 20,000. With CAC 2,000: LTV:CAC = 10, payback = 2,000 ÷ 600 = 3.3 months.
+ */
+export function customerValue(i: BusinessInputs): CustomerValue {
+  validate(i);
+  const margin = i.price - (i.other + i.cloud + i.ai);
+  const lifetimeMonths = i.churn && i.churn > 0 ? 1 / i.churn : null;
+  const ltv = lifetimeMonths === null ? null : margin * lifetimeMonths;
+  const ratio = ltv !== null && i.cac && i.cac > 0 ? ltv / i.cac : null;
+  const paybackMonths = i.cac !== undefined && margin > 0 ? i.cac / margin : null;
+  let verdict: CustomerValue['verdict'] = 'unknown';
+  if (margin <= 0) verdict = 'losing';
+  else if (ratio !== null) verdict = ratio >= LTV_CAC_TARGET && (paybackMonths ?? 0) <= PAYBACK_TARGET_MONTHS ? 'healthy' : ratio >= 1 ? 'thin' : 'losing';
+  return { margin, lifetimeMonths, ltv, ratio, paybackMonths, verdict };
+}
+
+/* ---------- Margin over the next months ---------- */
+
+export interface MonthProjection {
+  month: number;
+  customers: number;
+  revenue: number;
+  cost: number;
+  profit: number;
+  /** (revenue − cost per customer × customers) ÷ revenue; null with no revenue. */
+  grossMargin: number | null;
+  /** profit ÷ revenue; null with no revenue. */
+  operatingMargin: number | null;
+}
+
+/**
+ * Month-by-month forecast at today's customers and net growth. Gross margin stays flat
+ * (cost per customer does not change with scale here); operating margin rises as the
+ * fixed costs are spread over more customers.
+ */
+export function projectMonths(i: BusinessInputs, months = 12): MonthProjection[] | null {
+  validate(i);
+  if (i.customers === undefined) return null;
+  const v = i.other + i.cloud + i.ai;
+  const g = i.growth ?? 0;
+  const out: MonthProjection[] = [];
+  let n = i.customers;
+  for (let k = 0; k < months; k++) {
+    const revenue = n * i.price;
+    const cost = i.fixed + n * v;
+    out.push({
+      month: k,
+      customers: n,
+      revenue,
+      cost,
+      profit: revenue - cost,
+      grossMargin: revenue > 0 ? (revenue - n * v) / revenue : null,
+      operatingMargin: revenue > 0 ? (revenue - cost) / revenue : null,
+    });
+    n *= 1 + g;
+  }
+  return out;
 }

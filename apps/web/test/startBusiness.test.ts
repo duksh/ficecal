@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { aiSupportWhatIf, applyWhatIfs, commitWhatIf, evaluateBusiness, BusinessInputError, type BusinessInputs } from '../src/start/businessCheck';
 import { fromQuery, toQuery } from '../src/start/share';
+import { customerValue, projectMonths } from '../src/start/businessCheck';
+import { parseTags, splitCsvText } from '../src/start/tagSplit';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 // The café-style example used on the page and in the mock-up (MUR).
 const CAFE: BusinessInputs = { fixed: 300_000, price: 1_000, other: 350, cloud: 50, ai: 0, customers: 300, growth: 0.08 };
@@ -118,5 +122,87 @@ describe('business share link', () => {
   it('refuses a broken link', () => {
     expect(fromQuery('check=business&fixed=-5&price=10&other=1&cloud=0&ai=0')).toBeNull();
     expect(fromQuery('check=business&price=10')).toBeNull();
+  });
+});
+
+
+describe('customer value (LTV:CAC)', () => {
+  it('works out lifetime, LTV, ratio and payback for the café example', () => {
+    const v = customerValue({ ...CAFE, churn: 0.03, cac: 2_000 });
+    expect(v.margin).toBe(600);
+    expect(v.lifetimeMonths).toBeCloseTo(33.333, 3);
+    expect(v.ltv).toBeCloseTo(20_000, 6);
+    expect(v.ratio).toBeCloseTo(10, 6);
+    expect(v.paybackMonths).toBeCloseTo(3.333, 3);
+    expect(v.verdict).toBe('healthy');
+  });
+
+  it('calls a ratio between 1 and 3 thin, under 1 losing, and needs churn for LTV', () => {
+    expect(customerValue({ ...CAFE, churn: 0.1, cac: 3_000 }).verdict).toBe('thin'); // LTV 6,000 → 2:1
+    expect(customerValue({ ...CAFE, churn: 0.5, cac: 3_000 }).verdict).toBe('losing'); // LTV 1,200
+    const noChurn = customerValue({ ...CAFE, cac: 2_000 });
+    expect(noChurn.ltv).toBeNull();
+    expect(noChurn.verdict).toBe('unknown');
+    expect(noChurn.paybackMonths).toBeCloseTo(3.333, 3);
+    expect(customerValue({ ...CAFE, price: 300, churn: 0.03, cac: 10 }).verdict).toBe('losing');
+  });
+
+  it('thin when payback is over 12 months even with a good ratio', () => {
+    // margin 600, CAC 9,000 → 15 months; churn 1% → LTV 60,000 → 6.7:1
+    expect(customerValue({ ...CAFE, churn: 0.01, cac: 9_000 }).verdict).toBe('thin');
+  });
+});
+
+describe('margin over the next months', () => {
+  it('keeps gross margin flat while operating margin climbs with growth', () => {
+    const p = projectMonths(CAFE)!;
+    expect(p).toHaveLength(12);
+    expect(p[0]!.grossMargin).toBeCloseTo(0.6, 6);
+    expect(p[11]!.grossMargin).toBeCloseTo(0.6, 6);
+    expect(p[0]!.operatingMargin).toBeCloseTo(-120_000 / 300_000, 6);
+    expect(p[11]!.operatingMargin!).toBeGreaterThan(0);
+    expect(p[7]!.profit).toBeGreaterThan(0);
+    expect(p[6]!.profit).toBeLessThan(0);
+  });
+  it('needs customers today', () => {
+    expect(projectMonths({ ...CAFE, customers: undefined })).toBeNull();
+  });
+});
+
+describe('cloud cost split by FOCUS Tags', () => {
+  it('splits the sample bill by team, with the untagged cost last', () => {
+    const text = readFileSync(resolve(__dirname, '../public/samples/focus-1.5-sample.csv'), 'utf8');
+    const r = splitCsvText(text);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.split.currency).toBe('USD');
+    expect(r.split.months).toBe(2);
+    expect(r.split.keys).toEqual(['team']);
+    const g = r.split.groups.team!;
+    expect(g.map((x) => x.value)).toEqual(['app', 'data', null]);
+    expect(g[0]!.perMonth).toBeCloseTo(1_891.215, 3);
+    expect(g[1]!.perMonth).toBeCloseTo(483.75, 3);
+    expect(g[2]!.perMonth).toBeCloseTo(548.7, 3);
+    expect(g[2]!.share).toBeCloseTo(1_097.4 / 5_847.33, 4);
+  });
+
+  it('reads tag JSON safely', () => {
+    expect(parseTags('{"team":"app","cost":3,"empty":""}')).toEqual({ team: 'app', cost: '3' });
+    expect(parseTags('not json')).toEqual({});
+    expect(parseTags('[1,2]')).toEqual({});
+  });
+
+  it('reports a bill without tags or without the columns', () => {
+    expect(splitCsvText('BilledCost,BillingCurrency,BillingPeriodStart,Tags\n10,USD,2025-10-01,\n')).toEqual({ ok: false, problem: 'noTags' });
+    expect(splitCsvText('BilledCost,BillingCurrency\n10,USD\n')).toEqual({ ok: false, problem: 'columns' });
+  });
+});
+
+describe('share link with churn and acquisition cost', () => {
+  it('round-trips churn and CAC', () => {
+    const b = { ...CAFE, churn: 0.03, cac: 2_000 };
+    expect(fromQuery(toQuery({ check: 'business', business: b, whatIfs: { commit: false, aiSupport: false }, cur: 'MUR', lang: 'en' }))).toEqual({
+      check: 'business', business: b, whatIfs: { commit: false, aiSupport: false }, cur: 'MUR', lang: 'en',
+    });
   });
 });

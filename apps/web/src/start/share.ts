@@ -43,6 +43,8 @@ export function toQuery(s: Shared): string {
     for (const k of BUSINESS_MONEY) q.set(k, String(Math.round(b[k] * 100) / 100));
     if (b.customers !== undefined) q.set('customers', String(b.customers));
     if (b.growth !== undefined) q.set('growth', pct(b.growth));
+    if (b.churn !== undefined) q.set('churn', pct(b.churn));
+    if (b.cac !== undefined) q.set('cac', String(Math.round(b.cac * 100) / 100));
     if (s.whatIfs.commit) q.set('commit', '1');
     if (s.whatIfs.aiSupport) q.set('aisupport', '1');
   } else {
@@ -89,7 +91,17 @@ export function fromQuery(query: string): Shared | null {
     const growth = q.has('growth') ? num(q.get('growth')) / 100 : undefined;
     if (customers !== undefined && !(customers >= 0)) return null;
     if (growth !== undefined && !(growth >= 0 && growth <= 1)) return null;
-    const business: BusinessInputs = { fixed, price, other, cloud, ai, ...(customers !== undefined ? { customers } : {}), ...(growth !== undefined ? { growth } : {}) };
+    const churn = q.has('churn') ? num(q.get('churn')) / 100 : undefined;
+    const cac = q.has('cac') ? num(q.get('cac')) : undefined;
+    if (churn !== undefined && !(churn >= 0 && churn <= 1)) return null;
+    if (cac !== undefined && !(cac >= 0)) return null;
+    const business: BusinessInputs = {
+      fixed, price, other, cloud, ai,
+      ...(customers !== undefined ? { customers } : {}),
+      ...(growth !== undefined ? { growth } : {}),
+      ...(churn !== undefined ? { churn } : {}),
+      ...(cac !== undefined ? { cac } : {}),
+    };
     return { check: 'business', business, whatIfs: { commit: q.get('commit') === '1', aiSupport: q.get('aisupport') === '1' }, cur, lang };
   }
   if (q.get('check') === 'ai') {

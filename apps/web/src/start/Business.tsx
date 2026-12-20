@@ -20,6 +20,7 @@ import {
 } from './businessCheck';
 import { DISCOUNT_1Y, STEADY_SHARE, TARGET_COVER, type Evidence } from './cloudCheck';
 import { Badge, Chip, Kpi, ShareBox } from './ui';
+import { TagCard, TrendCard, ValueCard } from './UnitCards';
 
 type Door = 'business' | 'cloud' | 'ai';
 
@@ -36,6 +37,10 @@ export interface BusinessForm {
   customers: string;
   /** Monthly growth in %. */
   growth: string;
+  /** Customers who leave each month, in %. */
+  churn: string;
+  /** Cost to win one customer. */
+  cac: string;
   /** Set while the cloud figure is the one taken from the cloud check. */
   cloudFrom?: 'check' | 'bill';
   /** Set while the AI figure is the one taken from the AI check. */
@@ -49,7 +54,7 @@ export interface Feeds {
 }
 
 /** The café-style example (MUR): break-even at 500 customers, month 7 at 8% growth. */
-export const EXAMPLE_BUSINESS_MUR: Required<BusinessInputs> = { fixed: 300_000, price: 1_000, other: 350, cloud: 50, ai: 0, customers: 300, growth: 0.08 };
+export const EXAMPLE_BUSINESS_MUR: Required<BusinessInputs> = { fixed: 300_000, price: 1_000, other: 350, cloud: 50, ai: 0, customers: 300, growth: 0.08, churn: 0.03, cac: 2_000 };
 
 const roundMoney = (x: number) => String(Math.abs(x) < 100 ? Math.round(x * 100) / 100 : Math.round(x));
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
@@ -57,7 +62,7 @@ const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
 export function blankBusiness(cur: Currency): BusinessForm {
   const e = EXAMPLE_BUSINESS_MUR;
   const c = (k: MoneyKey) => roundMoney(convert(e[k], 'MUR', cur));
-  return { fixed: c('fixed'), price: c('price'), other: c('other'), cloud: c('cloud'), ai: c('ai'), customers: String(e.customers), growth: String(e.growth * 100) };
+  return { fixed: c('fixed'), price: c('price'), other: c('other'), cloud: c('cloud'), ai: c('ai'), customers: String(e.customers), growth: String(e.growth * 100), churn: String(e.churn * 100), cac: roundMoney(convert(e.cac, 'MUR', cur)) };
 }
 
 export function businessFormOf(b: BusinessInputs): BusinessForm {
@@ -69,12 +74,14 @@ export function businessFormOf(b: BusinessInputs): BusinessForm {
     ai: String(b.ai),
     customers: b.customers === undefined ? '' : String(b.customers),
     growth: b.growth === undefined ? '' : String(Math.round(b.growth * 1000) / 10),
+    churn: b.churn === undefined ? '' : String(Math.round(b.churn * 1000) / 10),
+    cac: b.cac === undefined ? '' : String(b.cac),
   };
 }
 
 export function convertBusinessForm(f: BusinessForm, from: Currency, to: Currency): BusinessForm {
   const next = { ...f };
-  for (const k of MONEY) {
+  for (const k of [...MONEY, 'cac'] as const) {
     const v = num(f[k]);
     if (Number.isFinite(v)) next[k] = roundMoney(convert(v, from, to));
   }
@@ -90,7 +97,17 @@ export function businessInputsOf(f: BusinessForm): BusinessInputs | null {
   const growth = f.growth.trim() === '' ? undefined : num(f.growth) / 100;
   if (customers !== undefined && !(customers >= 0)) return null;
   if (growth !== undefined && !(growth >= 0 && growth <= 1)) return null;
-  return { fixed, price, other, cloud, ai, ...(customers !== undefined ? { customers } : {}), ...(growth !== undefined ? { growth } : {}) };
+  const churn = f.churn.trim() === '' ? undefined : num(f.churn) / 100;
+  const cac = f.cac.trim() === '' ? undefined : num(f.cac);
+  if (churn !== undefined && !(churn >= 0 && churn <= 1)) return null;
+  if (cac !== undefined && !(cac >= 0)) return null;
+  return {
+    fixed, price, other, cloud, ai,
+    ...(customers !== undefined ? { customers } : {}),
+    ...(growth !== undefined ? { growth } : {}),
+    ...(churn !== undefined ? { churn } : {}),
+    ...(cac !== undefined ? { cac } : {}),
+  };
 }
 
 export function businessExample(cur: Currency): { inputs: BusinessInputs; result: BusinessResult } {
@@ -132,7 +149,7 @@ export function Business(p: Props) {
     setForm(next);
   };
 
-  const fieldMax = (k: MoneyKey | 'customers', base: number) => Math.max(base, num(form[k]) || 0);
+  const fieldMax = (k: MoneyKey | 'customers' | 'cac', base: number) => Math.max(base, num(form[k]) || 0);
   const scale = (mur: number) => convert(mur, 'MUR', cur);
 
   const money = (s: string) => (Number.isFinite(num(s)) ? m(num(s)) : '—');
@@ -164,6 +181,9 @@ export function Business(p: Props) {
             <h3 className="fd-kicker">{b.optional}</h3>
             <Field id="customers" label={b.customers} value={form.customers} onChange={(v) => set('customers', v)} max={fieldMax('customers', 2_000)} shown={Number.isFinite(num(form.customers)) ? n0(num(form.customers)) : '—'} step={1} />
             <Field id="growth" label={b.growth} value={form.growth} onChange={(v) => set('growth', v)} max={30} shown={Number.isFinite(num(form.growth)) ? fmtPct(num(form.growth) / 100, lang, 1) : '—'} step={0.5} />
+            <h3 className="fd-kicker">{b.keepWin}</h3>
+            <Field id="churn" label={b.churn} value={form.churn} onChange={(v) => set('churn', v)} max={20} shown={Number.isFinite(num(form.churn)) ? fmtPct(num(form.churn) / 100, lang, 1) : '—'} step={0.5} />
+            <Field id="cac" label={b.cac} value={form.cac} onChange={(v) => set('cac', v)} max={fieldMax('cac', scale(10_000))} shown={money(form.cac)} />
           </div>
   );
 
@@ -287,6 +307,10 @@ export function Business(p: Props) {
             </ul>
           )}
         </div>
+
+        <ValueCard t={t} lang={lang} cur={cur} inputs={after} view={view} />
+        <TrendCard t={t} lang={lang} cur={cur} inputs={after} />
+        <TagCard t={t} lang={lang} cur={cur} customers={inputs.customers} onUse={(v) => setForm({ ...form, cloud: roundMoney(v), cloudFrom: 'bill' })} />
 
         <div className="fd-card">
           <h2>{b.feedTitle}</h2>
