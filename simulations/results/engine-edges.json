@@ -1,0 +1,174 @@
+{
+ "breakEven": {
+  "model": {
+   "fixedMonthly": 5000000,
+   "variablePerClient": 20,
+   "scaleExponent": 0.999
+  },
+  "arpu": 22,
+  "defaultCap": null,
+  "msDefaultCap": 47.29814200000001,
+  "withCap10M": 2183588,
+  "msCap10M": 98.90167500000001,
+  "linearClosedForm": 2500000,
+  "checkAtWider": true
+ },
+ "rebound": [
+  {
+   "priceFactor": 0.8,
+   "elasticity": 0,
+   "tasksMultiplier": 1,
+   "spendMultiplier": 0.8
+  },
+  {
+   "priceFactor": 0.8,
+   "elasticity": 0.5,
+   "tasksMultiplier": 1.118033988749895,
+   "spendMultiplier": 0.8944271909999159
+  },
+  {
+   "priceFactor": 0.8,
+   "elasticity": 1,
+   "tasksMultiplier": 1.25,
+   "spendMultiplier": 1
+  },
+  {
+   "priceFactor": 0.8,
+   "elasticity": 1.5,
+   "tasksMultiplier": 1.3975424859373684,
+   "spendMultiplier": 1.118033988749895
+  },
+  {
+   "priceFactor": 0.8,
+   "elasticity": 2,
+   "tasksMultiplier": 1.5624999999999998,
+   "spendMultiplier": 1.25
+  },
+  {
+   "priceFactor": 0.8,
+   "elasticity": 3,
+   "tasksMultiplier": 1.9531249999999998,
+   "spendMultiplier": 1.5624999999999998
+  },
+  {
+   "priceFactor": 0.5,
+   "elasticity": 0,
+   "tasksMultiplier": 1,
+   "spendMultiplier": 0.5
+  },
+  {
+   "priceFactor": 0.5,
+   "elasticity": 0.5,
+   "tasksMultiplier": 1.414213562373095,
+   "spendMultiplier": 0.7071067811865476
+  },
+  {
+   "priceFactor": 0.5,
+   "elasticity": 1,
+   "tasksMultiplier": 2,
+   "spendMultiplier": 1
+  },
+  {
+   "priceFactor": 0.5,
+   "elasticity": 1.5,
+   "tasksMultiplier": 2.82842712474619,
+   "spendMultiplier": 1.414213562373095
+  },
+  {
+   "priceFactor": 0.5,
+   "elasticity": 2,
+   "tasksMultiplier": 4,
+   "spendMultiplier": 2
+  },
+  {
+   "priceFactor": 0.5,
+   "elasticity": 3,
+   "tasksMultiplier": 8,
+   "spendMultiplier": 4
+  },
+  {
+   "priceFactor": 0.314,
+   "elasticity": 0,
+   "tasksMultiplier": 1,
+   "spendMultiplier": 0.314
+  },
+  {
+   "priceFactor": 0.314,
+   "elasticity": 0.5,
+   "tasksMultiplier": 1.7845765256206243,
+   "spendMultiplier": 0.5603570290448759
+  },
+  {
+   "priceFactor": 0.314,
+   "elasticity": 1,
+   "tasksMultiplier": 3.1847133757961785,
+   "spendMultiplier": 1
+  },
+  {
+   "priceFactor": 0.314,
+   "elasticity": 1.5,
+   "tasksMultiplier": 5.683364731275873,
+   "spendMultiplier": 1.7845765256206243
+  },
+  {
+   "priceFactor": 0.314,
+   "elasticity": 2,
+   "tasksMultiplier": 10.14239928597509,
+   "spendMultiplier": 3.1847133757961785
+  },
+  {
+   "priceFactor": 0.314,
+   "elasticity": 3,
+   "tasksMultiplier": 32.30063466871048,
+   "spendMultiplier": 10.14239928597509
+  },
+  {
+   "priceFactor": 0.1,
+   "elasticity": 0,
+   "tasksMultiplier": 1,
+   "spendMultiplier": 0.1
+  },
+  {
+   "priceFactor": 0.1,
+   "elasticity": 0.5,
+   "tasksMultiplier": 3.162277660168379,
+   "spendMultiplier": 0.31622776601683794
+  },
+  {
+   "priceFactor": 0.1,
+   "elasticity": 1,
+   "tasksMultiplier": 10,
+   "spendMultiplier": 1
+  },
+  {
+   "priceFactor": 0.1,
+   "elasticity": 1.5,
+   "tasksMultiplier": 31.62277660168379,
+   "spendMultiplier": 3.162277660168379
+  },
+  {
+   "priceFactor": 0.1,
+   "elasticity": 2,
+   "tasksMultiplier": 99.99999999999999,
+   "spendMultiplier": 10
+  },
+  {
+   "priceFactor": 0.1,
+   "elasticity": 3,
+   "tasksMultiplier": 999.9999999999999,
+   "spendMultiplier": 99.99999999999999
+  }
+ ],
+ "forecastExtreme": {
+  "month": 120,
+  "tasks": 29798849803591732,
+  "tokenSpend": 665745946084.2898,
+  "totalAiCost": 665745946084.2898
+ },
+ "floatDrift": {
+  "rows": 1000000,
+  "floatSum": 497569221.4438487,
+  "exactSum": 497569221.4437,
+  "absoluteError": 0.0001487135887145996
+ }
+}

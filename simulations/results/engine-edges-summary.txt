@@ -1,0 +1,9 @@
+break-even, β = 0.999: default answer null (47 ms); with a 10M cap 2183588 (99 ms); β = 1 closed form 2500000
+rebound: tasks multiplier by cumulative price factor (rows) and elasticity (columns 0, 0.5, 1, 1.5, 2, 3)
+  price × 0.8:     1.0    1.1    1.3    1.4    1.6    2.0
+  price × 0.5:     1.0    1.4    2.0    2.8    4.0    8.0
+  price × 0.314:     1.0    1.8    3.2    5.7   10.1   32.3
+  price × 0.1:     1.0    3.2   10.0   31.6  100.0 1000.0
+  forecastDemand 120 months, +5 %/month growth, −5 %/month price, ε = 3: month-120 tasks 2.98e+16, spend 6.66e+11 (month 1: 10000)
+float drift over 1M rows: total 497569221.4437, error 1.49e-4 (currency units)
+wrote simulations/results/engine-edges.json

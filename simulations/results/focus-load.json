@@ -1,0 +1,67 @@
+[
+ {
+  "rows": 1000,
+  "mb": 0.663824,
+  "seconds": 0.055839410999999985,
+  "rowsPerSecond": 17908.498354325413,
+  "retainedHeapMb": 1.591856,
+  "tokenRows": 384,
+  "priceObservations": 144,
+  "invoices": 593,
+  "periods": 12,
+  "issues": 0,
+  "conforms": true
+ },
+ {
+  "rows": 10000,
+  "mb": 6.658096,
+  "seconds": 0.34741170600000004,
+  "rowsPerSecond": 28784.292029584056,
+  "retainedHeapMb": 5.146952,
+  "tokenRows": 3870,
+  "priceObservations": 144,
+  "invoices": 601,
+  "periods": 12,
+  "issues": 0,
+  "conforms": true
+ },
+ {
+  "rows": 100000,
+  "mb": 66.746032,
+  "seconds": 3.3237922260000006,
+  "rowsPerSecond": 30086.116459916164,
+  "retainedHeapMb": 13.796608,
+  "tokenRows": 38708,
+  "priceObservations": 144,
+  "invoices": 601,
+  "periods": 12,
+  "issues": 0,
+  "conforms": true
+ },
+ {
+  "rows": 500000,
+  "mb": 334.488093,
+  "seconds": 16.543414796,
+  "rowsPerSecond": 30223.506220789073,
+  "retainedHeapMb": 50.635872,
+  "tokenRows": 193548,
+  "priceObservations": 144,
+  "invoices": 601,
+  "periods": 12,
+  "issues": 0,
+  "conforms": true
+ },
+ {
+  "rows": 1000000,
+  "mb": 669.165458,
+  "seconds": 32.648179216,
+  "rowsPerSecond": 30629.57947467792,
+  "retainedHeapMb": 101.616608,
+  "tokenRows": 387096,
+  "priceObservations": 144,
+  "invoices": 601,
+  "periods": 12,
+  "issues": 0,
+  "conforms": true
+ }
+]
