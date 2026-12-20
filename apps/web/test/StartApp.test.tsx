@@ -13,13 +13,74 @@ afterEach(() => {
 });
 
 describe('<StartApp /> executive front door', () => {
-  it('opens on the promise with two equal doors: cloud and AI', () => {
+  it('opens on the business question, with cloud and AI as the two doors that feed it', async () => {
     render(<StartApp />);
-    expect(screen.getByRole('heading', { level: 1, name: /cloud and AI money working for you/ })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Will your business make money? And when?' })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Check my business' }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('button', { name: 'Check my cloud bill' }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('button', { name: 'Check an AI use case' }).length).toBeGreaterThan(0);
-    // The live example comes from the engine: Rs 184,800 for the Rs 2,000,000 example bill.
+    // The business example is worked out live: 500 customers to break even.
+    expect(screen.getByText('500 customers')).toBeTruthy();
+    // The live cloud example comes from the engine: Rs 184,800 for the Rs 2,000,000 example bill.
+    await userEvent.click(screen.getAllByRole('tab', { name: 'Cloud bill' })[0]!);
     expect(screen.getByText('Rs 184,800')).toBeTruthy();
+  });
+
+  it('business door: shows loss today, break-even, months and cash, and updates live', async () => {
+    render(<StartApp />);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Check my business' })[0]!);
+    expect(screen.getByRole('heading', { level: 1, name: 'Will my business make money?' })).toBeTruthy();
+    expect(screen.getByText('Making a loss')).toBeTruthy();
+    expect(screen.getByText(/You lose about Rs 120,000 a month today. You need 500 customers to break even, which at your growth rate takes about 7 months/)).toBeTruthy();
+    expect(screen.getByText('7 months')).toBeTruthy();
+    expect(screen.getByText('Rs 1,400')).toBeTruthy();
+    expect(screen.getByRole('img', { name: /Break-even chart/ })).toBeTruthy();
+    // Raise customers past break-even: the verdict turns to profit.
+    const customers = screen.getByRole('spinbutton', { name: 'Customers today' });
+    await userEvent.clear(customers);
+    await userEvent.type(customers, '800');
+    expect(screen.getByText('Making a profit')).toBeTruthy();
+    expect(screen.getByText(/You make about Rs 180,000 a month/)).toBeTruthy();
+    // Price below cost per customer: never.
+    const price = screen.getByRole('spinbutton', { name: 'Price per customer' });
+    await userEvent.clear(price);
+    await userEvent.type(price, '300');
+    expect(screen.getByText('Not viable at this price')).toBeTruthy();
+  });
+
+  it('business door: what-ifs move the break-even point and show the trade-off', async () => {
+    render(<StartApp />);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Check my business' })[0]!);
+    await userEvent.click(screen.getByRole('checkbox', { name: /Commit to steady cloud usage/ }));
+    expect(screen.getByText('500 → 490')).toBeTruthy();
+    expect(screen.getByText(/Trade-off: the commitment adds Rs 5,184 of fixed cost/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('checkbox', { name: /Let AI answer support tickets/ }));
+    expect(screen.getByText(/Setup Rs 500,000 is added to the cash you need/)).toBeTruthy();
+    const share = screen.getByLabelText(/Share link/) as HTMLInputElement;
+    expect(share.value).toContain('check=business');
+    expect(share.value).toContain('commit=1');
+    expect(share.value).toContain('aisupport=1');
+  });
+
+  it('business door: the cloud check feeds cloud cost per customer', async () => {
+    render(<StartApp />);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Check my cloud bill' })[0]!);
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.type(screen.getByLabelText(/how many customers/), '40000');
+    await userEvent.click(screen.getByRole('button', { name: 'See my verdict' }));
+    await userEvent.click(screen.getByRole('button', { name: 'FiceCal' }));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Check my business' })[0]!);
+    await userEvent.click(screen.getByRole('button', { name: /^Use my cloud check \(Rs\s50\.00\)$/ }));
+    expect(screen.queryByRole('button', { name: /Use my cloud check/ })).toBeNull();
+    expect((screen.getByRole('spinbutton', { name: 'Cloud per customer' }) as HTMLInputElement).value).toBe('50');
+  });
+
+  it('business door: a share link reopens the same answer in French', () => {
+    window.location.hash = '#/start?check=business&fixed=300000&price=1000&other=350&cloud=50&ai=0&customers=300&growth=8&cur=MUR&lang=fr';
+    render(<StartApp />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Mon entreprise gagnera-t-elle de l’argent ?' })).toBeTruthy();
+    expect(screen.getByText('En perte')).toBeTruthy();
   });
 
   it('walks the cloud check to a verdict with labelled assumptions and a share link', async () => {
@@ -167,7 +228,7 @@ describe('<App /> routing', () => {
     window.location.hash = '#/start';
     render(<App />);
     expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
-    expect(screen.getByRole('heading', { level: 1, name: /cloud and AI money/ })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: /Will your business make money/ })).toBeTruthy();
   });
 
   it('the panel menu is unchanged and does not link to #/start', () => {
