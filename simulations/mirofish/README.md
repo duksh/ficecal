@@ -7,6 +7,8 @@ MiroFish (fork: github.com/duksh/mirofish, built on CAMEL-AI's OASIS) simulates 
 | MiroFish field | File |
 |---|---|
 | Seed files | `seed/ficecal-v2-brief.md` (you can add `../FINDINGS.md` as a second seed) |
+| Provider run: seed | `providers/seed-provider-scorecard.md` |
+| Provider run: requirement | `providers/simulation-requirement.txt` |
 | Simulation requirement | the text in `simulation-requirement.txt` |
 
 ## What MiroFish needs
