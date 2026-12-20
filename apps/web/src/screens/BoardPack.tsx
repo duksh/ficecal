@@ -64,13 +64,13 @@ export function BoardPack() {
         <h1 id="bp-title">Board pack</h1>
         <p>
           One page for the board: is AI delivering value we can book, and are its risks controlled? It is built only from scenario files you saved in
-          the AI Use-Case Check and the Investment Case, so every figure can be traced and reproduced.
+          the AI Use-Case Check, the Investment Case and the Evidence screen, so every figure can be traced and reproduced.
         </p>
       </header>
 
       <div className="two-col no-print">
         <section className="panel" aria-labelledby="bp-load">
-          <h2 id="bp-load">1. Scenario files</h2>
+          <h2 id="bp-load">1. Scenario and evidence files</h2>
           <p className="hint">
             {usingExamples
               ? 'Showing the worked examples. Add your own saved files to replace them.'
@@ -204,6 +204,30 @@ function Sheet({ pack, audit, examples }: { pack: Pack; audit: { entries: AuditE
                     <td><span className={`status s-${c.status === 'Booked' ? 'good' : 'warn'}`}>{c.status}</span></td>
                   </tr>
                 ))}
+              </tbody>
+            </table>
+          )}
+          {pack.evidence && (
+            <table className="data compact" aria-label="Measured value (VEST evidence)">
+              <caption>
+                Measured value ({pack.evidence.title}): {pack.evidence.booked} of {pack.evidence.claims} claims hold as Booked. Each role is its own view; do not add them up.
+              </caption>
+              <thead><tr><th scope="col">Workload and role</th><th scope="col">Booked</th><th scope="col">Reported</th><th scope="col">Return on cost</th></tr></thead>
+              <tbody>
+                {pack.evidence.report.workloads.flatMap((w) =>
+                  w.lenses.map((l) => {
+                    const amt = (x: number) => (/^[A-Z]{3}$/.test(l.unit) ? `${l.unit} ${Math.round(x).toLocaleString('en-GB')}` : `${Math.round(x).toLocaleString('en-GB')} ${l.unit}`);
+                    const roi = l.roiBooked ?? l.roiReported;
+                    return (
+                      <tr key={`${w.workloadId}-${l.role}-${l.unit}`}>
+                        <th scope="row">{w.workloadId} · {l.role}</th>
+                        <td>{amt(l.booked)}</td>
+                        <td>{amt(l.reported)}</td>
+                        <td>{roi === null ? 'n/a' : `${pc(roi)}${l.roiBooked === null ? ' (reported)' : ''}`}</td>
+                      </tr>
+                    );
+                  }),
+                )}
               </tbody>
             </table>
           )}

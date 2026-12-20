@@ -79,9 +79,9 @@ describe('board pack: files and audit chain', () => {
     expect((await auditChain([v1, v2, orphan])).head).toBe(full.head); // order of loading does not matter
   });
 
-  it('rejects files that are not use-case or investment scenarios', async () => {
+  it('rejects files that are not use-case, investment or evidence files', async () => {
     await expect(readScenario('x.json', 'nope')).rejects.toThrow(/not JSON/);
-    await expect(readScenario('x.json', '{"inputs":{"screen":"other"}}')).rejects.toThrow(/AI Use-Case Check or the Investment Case/);
+    await expect(readScenario('x.json', '{"inputs":{"screen":"other"}}')).rejects.toThrow(/AI Use-Case Check, the Investment Case or the Evidence screen/);
   });
 });
 
@@ -100,5 +100,30 @@ describe('board pack: value claims', () => {
     const pack = buildPack([await file('investment-case', { ...old, realisation: 1 }, '2026-12-01T00:00:00.000Z')], DEFAULT_POLICY);
     expect(pack.claims).toBeNull();
     expect(pack.value).not.toBeNull();
+  });
+});
+
+describe('board pack: VEST evidence', () => {
+  it('the example evidence feeds Layer 3 and Layer 5 with measured figures', async () => {
+    const pack = buildPack(await exampleScenarios(), DEFAULT_POLICY);
+    expect(pack.evidence?.booked).toBe(1);
+    expect(pack.evidence?.claims).toBe(3);
+    const l3 = pack.layers.find((l) => l.id === 'L3')!;
+    expect(l3.kpi).toMatch(/Measured \(VEST\): support-assistant USD 2\.18 per qualified outcome, scrap 17%\./);
+    expect(pack.layers.find((l) => l.id === 'L5')!.kpi).toMatch(/Measured: 1 of 3 value claims hold as Booked\./);
+  });
+
+  it('with evidence alone, Layer 3 is measured but has no target', async () => {
+    const ev = (await exampleScenarios()).filter((s) => s.screen === 'vest-evidence');
+    const l3 = buildPack(ev, DEFAULT_POLICY).layers.find((l) => l.id === 'L3')!;
+    expect(l3.status).toBe('no-target');
+    expect(l3.kpi).toMatch(/^Measured \(VEST\)/);
+  });
+
+  it('a damaged evidence file is left out without breaking the pack', async () => {
+    const bad = await file('vest-evidence', { tables: { cost: 'oops' } }, '2026-12-20T00:00:00.000Z');
+    const pack = buildPack([bad], DEFAULT_POLICY);
+    expect(pack.evidence).toBeNull();
+    expect(pack.layers.find((l) => l.id === 'L3')!.status).toBe('not-measured');
   });
 });
